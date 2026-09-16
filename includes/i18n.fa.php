@@ -30,6 +30,7 @@ return [
     "Env Key Missing Note" => "کلید API در فایل %s تنظیم نشده است.",
     "Note" => "توجه",
     "Service temporarily unavailable" => "سرویس موقتاً در دسترس نیست",
+    "Bot Lookup Skipped" => "برای مرورگرهای خودکار (ربات‌ها) اطلاعات موقعیت مکانی نمایش داده نمی‌شود.",
 
     // --- IP badge ---
     "IP Section Aria" => "آی‌پی عمومی شما",
@@ -54,6 +55,9 @@ return [
     "Open in OpenStreetMap" => "باز کردن در OpenStreetMap",
     "Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere." =>
         "نقشه به‌صورت محلی روی همین سرور میزبانی می‌شود و هیچ درخواستی به سرور نقشه خارجی ارسال نمی‌شود. موقعیت دقیق نیز فقط در مرورگر شما محاسبه می‌شود و به هیچ سروری فرستاده نمی‌شود.",
+    "Map tiles are loaded from OpenStreetMap. Precise location uses your browser only and is never sent anywhere." =>
+        "کاشی‌های نقشه از OpenStreetMap بارگذاری می‌شوند. موقعیت دقیق نیز فقط در مرورگر شما محاسبه می‌شود و به هیچ سروری فرستاده نمی‌شود.",
+    "Map Unavailable" => "بارگذاری نقشه ممکن نشد.",
     "Geolocation Not Supported" => "مرورگر شما از موقعیت‌یابی پشتیبانی نمی‌کند",
     "Locating" => "در حال یافتن موقعیت دقیق…",
     "Accuracy Message" => "دقت موقعیت: تقریباً %s متر",
@@ -132,7 +136,6 @@ return [
     "CLI Description" => "درست مثل %s، می‌توانید آی‌پی عمومی سرور یا سیستم خود را مستقیم از خط فرمان بگیرید — بدون باز کردن مرورگر. برای استفاده در اسکریپت‌ها و سرورهای لینوکسی عالی است.",
     "CLI Desc Plain" => "آی‌پی شما به‌صورت متن ساده",
     "CLI Desc IP" => "فقط آی‌پی (در مرورگر هم کار می‌کند)",
-    "CLI Desc JSON" => "تمام اطلاعات به‌صورت JSON",
 
     // --- FAQ ---
     "Frequently Asked Questions" => "پرسش‌های پرتکرار",

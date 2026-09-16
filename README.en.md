@@ -15,9 +15,9 @@ Show-IP.ir is a lightweight, framework-free (plain PHP) web tool that shows your
 
 ## Why this project is different
 
-Most IP-lookup tools embed the location map through an iframe pointed at OpenStreetMap or Google Maps. For a meaningful slice of the world's internet users — including Iranian visitors, who inspired this project — that iframe frequently just... doesn't load, because those services are often slow or outright blocked for certain regions due to sanctions or filtering.
+Most IP-lookup tools embed the location map through an iframe pointed at OpenStreetMap or Google Maps, which can be slow or unreliable for some visitors.
 
-Show-IP.ir solves this by **fully self-hosting the world map** on the same server as the app: a single optimized SVG file, with zero network requests to any external map service. The marker position is calculated with a simple equirectangular projection formula from latitude/longitude and rendered directly — it keeps working even when everything else is filtered.
+Show-IP.ir renders its own map with **Leaflet + OpenStreetMap tiles** — no iframe, no API key required. If that online map fails to load (or is turned off entirely via `ONLINE_MAP_ENABLED=false` in `.env`), the site falls back automatically to the original fully self-hosted map: a single optimized SVG file, with zero network requests to any external service, its marker position calculated with a simple equirectangular projection from latitude/longitude.
 
 ## Features
 
@@ -25,10 +25,10 @@ Show-IP.ir solves this by **fully self-hosting the world map** on the same serve
 - **Full IP & network lookup**: country, city, ISP, ASN, network route, time zone, currency and language — via [ipdata.co](https://ipdata.co).
 - **Connection security check**: Tor, proxy, datacenter/VPN, iCloud Private Relay, known attacker/abuser detection.
 - **Subnet calculator**: network address, broadcast address, first/last usable host, total addresses and usable hosts — from an IPv4 address plus a subnet mask or CIDR.
-- **CLI/API mode**: exactly like `ifconfig.me` — `curl show-ip.ir` returns your IP as plain text, `curl show-ip.ir/json` returns everything as JSON.
+- **CLI mode**: exactly like `ifconfig.me` — `curl show-ip.ir` returns your public IP as plain text.
 
 ### Map & privacy
-- **Fully self-hosted map**: no iframe, no external tiles, no requests to OpenStreetMap or anything like it. Calibrated and verified against dozens of real cities worldwide.
+- **Online map with an offline fallback**: Leaflet + OpenStreetMap tiles, no API key required; if it's disabled (`ONLINE_MAP_ENABLED=false`) or fails to load, it falls back automatically to the original fully self-hosted static map.
 - **Precise location, opt-in**: the "Use my precise location" button uses the browser's own `navigator.geolocation` — those coordinates are only ever rendered on the map inside your own browser, never sent to or stored on any server.
 - No tracking cookies, no third-party analytics, no user data storage.
 
@@ -46,7 +46,7 @@ Show-IP.ir solves this by **fully self-hosting the world map** on the same serve
 ## Requirements
 
 - PHP 8.1+ (no extensions required besides `curl`)
-- Apache with `mod_rewrite` (for clean URLs like `/faq`, `/en`, `/en/faq`, `/ip`, `/json`) — optional; without it the site still works via `?lang=en&format=json` and similar query params.
+- Apache with `mod_rewrite` (for clean URLs like `/faq`, `/en`, `/en/faq`, `/ip`) — optional; without it the site still works via `?lang=en&format=text` and similar query params.
 
 ## Getting started
 
@@ -98,14 +98,18 @@ This formula has been tested and verified against more than 20 real-world cities
 
 | Variable | Description |
 |---|---|
-| `API_KEY` | API key from [ipdata.co](https://ipdata.co) (required) |
+| `IPDATA_API_KEYS` | One or more comma-separated API keys from [ipdata.co](https://ipdata.co) (required; the legacy `API_KEY` is still supported) |
 | `APP_NAME`, `APP_URL`, `APP_AUTHOR`, `APP_AUTHOR_URL` | Site metadata (optional) |
 | `IPDATA_VERIFY_SSL` | Verify the SSL certificate when calling the API (default `true`) |
 | `IPDATA_TIMEOUT` | API request timeout in seconds (default `15`) |
+| `IPDATA_CACHE_TTL` | Seconds to cache each IP lookup on disk (default `1800`) |
+| `IPDATA_CALL_BUDGET_PER_MIN` | Max fresh (cache-miss) ipdata.co calls per minute, site-wide (default `60`) |
+| `TRUSTED_PROXIES` | Extra proxy/CDN CIDRs to trust for the real client IP header (default: ArvanCloud's ranges only) |
+| `ONLINE_MAP_ENABLED` | Keeps the online map (Leaflet + OpenStreetMap) enabled (default `true`); set to `false` to always show the static local map instead |
 
 ## Project philosophy
 
-No Composer, no `vendor/`, no external JS or CSS libraries, no CDN-hosted fonts or icons. Everything the site needs to render a complete page lives in this repository. That means a faster install, a smaller attack surface, and a page that keeps working even with zero connectivity to any third party other than ipdata.co itself for IP data.
+No Composer, no `vendor/`, no CDN-hosted fonts or icons. Everything the site needs to render a complete page lives in this repository — a faster install and a smaller attack surface. Only two third-party services are ever used: ipdata.co for IP data, and Leaflet/OpenStreetMap for the online map (which can be turned off via `ONLINE_MAP_ENABLED=false` to always use the local static map instead).
 
 ## Contributing
 

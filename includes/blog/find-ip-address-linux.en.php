@@ -6,8 +6,7 @@ return <<<'HTML'
 <h2>Finding your public IP</h2>
 <p>The simplest way is to open the <a href="/en">Show-IP.ir homepage</a> in a browser. If you're working on a headless server with no GUI, this site also works straight from the command line — just like ifconfig.me:</p>
 <blockquote>curl show-ip.ir</blockquote>
-<p>That instantly returns your server's public IP address as plain text. For the full details as JSON:</p>
-<blockquote>curl show-ip.ir/json</blockquote>
+<p>That instantly returns your server's public IP address as plain text.</p>
 
 <h2>Finding your local IP with the ip command</h2>
 <p>On modern Linux distributions (Ubuntu, Debian, Fedora, Arch), the standard command is <code>ip</code>:</p>
@@ -28,6 +27,5 @@ return <<<'HTML'
 <ul>
 <li>For your server's public IP: <code>curl show-ip.ir</code></li>
 <li>For your local IP: <code>ip addr show</code> or <code>hostname -I</code></li>
-<li>For full details as JSON: <code>curl show-ip.ir/json</code></li>
 </ul>
 HTML;

@@ -30,6 +30,7 @@ return [
     "Env Key Missing Note" => "The API key is not configured in the %s file.",
     "Note" => "Note",
     "Service temporarily unavailable" => "Service temporarily unavailable",
+    "Bot Lookup Skipped" => "Location details are not shown to automated clients (bots).",
 
     // --- IP badge ---
     "IP Section Aria" => "Your public IP address",
@@ -54,6 +55,9 @@ return [
     "Open in OpenStreetMap" => "Open in OpenStreetMap",
     "Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere." =>
         "The map is hosted locally on this server — nothing is loaded from an external map service. Your precise location is calculated in your browser only and is never sent anywhere.",
+    "Map tiles are loaded from OpenStreetMap. Precise location uses your browser only and is never sent anywhere." =>
+        "Map tiles are loaded from OpenStreetMap. Your precise location is calculated in your browser only and is never sent anywhere.",
+    "Map Unavailable" => "The map could not be loaded.",
     "Geolocation Not Supported" => "Your browser doesn't support geolocation",
     "Locating" => "Locating your precise position…",
     "Accuracy Message" => "Accuracy: about %s meters",
@@ -132,7 +136,6 @@ return [
     "CLI Description" => "Just like %s, you can get your server or system's public IP straight from the command line — no browser needed. Great for scripts and Linux servers.",
     "CLI Desc Plain" => "Your IP as plain text",
     "CLI Desc IP" => "IP only (also works in a browser)",
-    "CLI Desc JSON" => "Full details as JSON",
 
     // --- FAQ ---
     "Frequently Asked Questions" => "Frequently Asked Questions",

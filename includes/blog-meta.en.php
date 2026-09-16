@@ -6,6 +6,30 @@
  * @return array<string,array{title:string,description:string,excerpt:string,date:string}>
  */
 return [
+    'ip-geolocation-accuracy' => [
+        'title' => 'Why Does the IP Map Show the Wrong City? Geolocation Accuracy Explained',
+        'description' => 'How IP-based geolocation actually works, why carrier-grade NAT often shows the wrong city, and how much you can really trust an IP location result.',
+        'excerpt' => 'The city on the map does not match where you actually are? That is normal — here is why.',
+        'date' => '2026-09-16',
+        'keywords' => 'ip geolocation accuracy, wrong city ip, ip location wrong, cgnat, ip address location',
+        'section' => 'IP Basics',
+    ],
+    'what-is-asn' => [
+        'title' => 'What Is an ASN? Understanding Your IP Lookup Result',
+        'description' => 'What an Autonomous System Number (ASN) is, how it differs from an IP address, and why it is used to identify the real network operator, VPNs and datacenters.',
+        'excerpt' => 'Your IP result shows an ASN number — what does that number actually tell you?',
+        'date' => '2026-09-16',
+        'keywords' => 'what is asn, autonomous system number, asn lookup, asn meaning, ip asn',
+        'section' => 'IP Basics',
+    ],
+    'proxy-vs-vpn-vs-tor' => [
+        'title' => 'Proxy vs VPN vs Tor: What Is the Difference?',
+        'description' => 'A practical comparison of proxies, VPNs and Tor — encryption, speed, anonymity and security — and why sites detect all three on your IP address.',
+        'excerpt' => 'All three change your IP, but they are nowhere near the same thing. Which one fits your needs?',
+        'date' => '2026-09-16',
+        'keywords' => 'proxy vs vpn vs tor, difference between proxy and vpn, what is a proxy, what is tor',
+        'section' => 'Security & Privacy',
+    ],
     'whats-my-ip-iran' => [
         'title' => 'What Is My IP? Reading Your IP Address Lookup',
         'description' => 'See your current IP address and understand every part of the result: country, city, ISP, ASN, and why the location is sometimes wrong (CGNAT, mobile carriers, VPNs).',

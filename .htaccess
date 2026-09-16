@@ -28,9 +28,8 @@
   RewriteRule ^en/blog/?$ blog.php?lang=en [L,QSA]
   RewriteRule ^en/blog/([a-z0-9-]+)/?$ blog.php?lang=en&slug=$1 [L,QSA]
   RewriteRule ^en/?$ index.php?lang=en [L,QSA]
-  # CLI / API endpoints:  /ip  and  /json
+  # CLI endpoint: /ip
   RewriteRule ^ip/?$ index.php?format=text [L,QSA]
-  RewriteRule ^json/?$ index.php?format=json [L,QSA]
 </IfModule>
 
 # Custom error pages
@@ -47,7 +46,9 @@ RedirectMatch 404 (?i)^/\.(env|cache|git)(/|$)
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
-  Header set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  # geolocation=(self): the page's own "use my precise location" button needs
+  # it; geolocation=() would block that entirely, even for same-origin.
+  Header set Permissions-Policy "geolocation=(self), microphone=(), camera=()"
   # HTTPS is enforced above; tell browsers to stick to it for a year.
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   <FilesMatch "\.(woff2|woff)$">

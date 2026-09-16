@@ -9,40 +9,110 @@ function e(string $value): string {
 }
 
 /**
- * Best-effort client IP detection (supports reverse proxies/CDNs).
- * NOTE: If you are behind a proxy, set trusted headers on the server side.
+ * Whether $ip falls inside the given CIDR block (IPv4 or IPv6).
  */
-function getClientIp(): string {
-    $candidates = [];
+function ipInCidr(string $ip, string $cidr): bool {
+    if (!str_contains($cidr, '/')) {
+        return $ip === $cidr;
+    }
+    [$subnet, $maskBits] = explode('/', $cidr, 2);
+    $ipBin = @inet_pton($ip);
+    $subnetBin = @inet_pton($subnet);
+    if ($ipBin === false || $subnetBin === false || strlen($ipBin) !== strlen($subnetBin)) {
+        return false;
+    }
+    $maskBits = (int)$maskBits;
+    $bytes = intdiv($maskBits, 8);
+    $remainderBits = $maskBits % 8;
+    if ($bytes > 0 && substr($ipBin, 0, $bytes) !== substr($subnetBin, 0, $bytes)) {
+        return false;
+    }
+    if ($remainderBits === 0) {
+        return true;
+    }
+    $mask = chr((0xFF << (8 - $remainderBits)) & 0xFF);
+    return (substr($ipBin, $bytes, 1) & $mask) === (substr($subnetBin, $bytes, 1) & $mask);
+}
 
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        // may contain multiple IPs. use first valid public IP.
-        $parts = array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']));
-        $candidates = array_merge($candidates, $parts);
+/**
+ * @param array<int,string> $trustedCidrs
+ */
+function isTrustedProxy(string $ip, array $trustedCidrs): bool {
+    foreach ($trustedCidrs as $cidr) {
+        if (ipInCidr($ip, $cidr)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Best-effort client IP detection (supports reverse proxies/CDNs).
+ *
+ * Proxy headers (X-Forwarded-For, X-Real-IP, Ar-Real-Ip, CF-Connecting-IP)
+ * are trusted ONLY when the direct TCP peer (REMOTE_ADDR) is a known proxy
+ * from $trustedProxies. Anyone can send arbitrary values in these headers,
+ * so trusting them unconditionally would let a client claim a different
+ * fake IP on every single request — defeating the per-IP ipdata.co cache
+ * and burning through the whole API key pool for free.
+ *
+ * @param array<int,string> $trustedProxies CIDR blocks (defaults to APP_TRUSTED_PROXIES if defined)
+ */
+function getClientIp(array $trustedProxies = []): string {
+    if ($trustedProxies === [] && defined('APP_TRUSTED_PROXIES')) {
+        $trustedProxies = APP_TRUSTED_PROXIES;
     }
 
-    if (!empty($_SERVER['HTTP_X_REAL_IP'])) {
-        $candidates[] = (string)$_SERVER['HTTP_X_REAL_IP'];
-    }
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $remoteIsValid = filter_var($remote, FILTER_VALIDATE_IP) !== false;
 
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $candidates[] = (string)$_SERVER['REMOTE_ADDR'];
-    }
+    if ($remoteIsValid && $trustedProxies !== [] && isTrustedProxy($remote, $trustedProxies)) {
+        $candidates = [];
+        if (!empty($_SERVER['HTTP_AR_REAL_IP'])) {
+            $candidates[] = (string)$_SERVER['HTTP_AR_REAL_IP']; // ArvanCloud
+        }
+        if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+            $candidates[] = (string)$_SERVER['HTTP_CF_CONNECTING_IP']; // Cloudflare
+        }
+        if (!empty($_SERVER['HTTP_X_REAL_IP'])) {
+            $candidates[] = (string)$_SERVER['HTTP_X_REAL_IP'];
+        }
+        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $parts = array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']));
+            $candidates = array_merge($candidates, $parts);
+        }
 
-    foreach ($candidates as $ip) {
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            return $ip;
+        foreach ($candidates as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return $ip;
+            }
         }
     }
 
-    // fallback: allow private IPs if no public IP is detected
-    foreach ($candidates as $ip) {
-        if (filter_var($ip, FILTER_VALIDATE_IP)) {
-            return $ip;
+    return $remoteIsValid ? $remote : '0.0.0.0';
+}
+
+/**
+ * Detect search/SEO crawlers, uptime monitors, preview bots, etc. by
+ * User-Agent substring. They get the full HTML page (good for SEO) but the
+ * geolocation lookup for *their own* IP is skipped — nobody needs a crawler's
+ * geolocation, and every crawler IP hitting the live API is pure quota waste.
+ */
+function isBotClient(): bool {
+    $ua = strtolower((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    if ($ua === '') {
+        return false; // handled as a console/script client instead, see isConsoleClient()
+    }
+    foreach ([
+        'bot', 'spider', 'crawl', 'slurp', 'facebookexternalhit', 'embedly',
+        'archiver', 'pingdom', 'gtmetrix', 'uptime', 'monitor',
+        'yandex', 'baidu', 'headlesschrome', 'phantomjs',
+    ] as $needle) {
+        if (str_contains($ua, $needle)) {
+            return true;
         }
     }
-
-    return '0.0.0.0';
+    return false;
 }
 
 /**
@@ -56,10 +126,8 @@ function isConsoleClient(): bool {
         return true; // no User-Agent => almost always a script
     }
     // Never treat known web/search crawlers as console clients.
-    foreach (['bot', 'spider', 'crawl', 'slurp', 'facebookexternalhit', 'embedly'] as $bot) {
-        if (str_contains($ua, $bot)) {
-            return false;
-        }
+    if (isBotClient()) {
+        return false;
     }
     foreach (['curl', 'wget', 'httpie', 'python-requests', 'go-http', 'libwww',
               'powershell', 'lwp', 'okhttp', 'java/', 'ruby', 'axios', 'got ('] as $tool) {

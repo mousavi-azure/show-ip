@@ -90,7 +90,7 @@
     });
   }
 
-  /* ---------- Local self-hosted world map + geolocation ---------- */
+  /* ---------- Map: online (Leaflet + OpenStreetMap) with a self-hosted static fallback ---------- */
   function placeMarker(el, lat, lon) {
     if (!el) return;
     const left = ((lon + 180) / 360) * 100;
@@ -99,13 +99,65 @@
     el.style.top = top + '%';
   }
 
+  const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  const GPS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M22 12h-3M5 12H2"/><circle cx="12" cy="12" r="8"/></svg>';
+
+  function makeDivIcon(kind) {
+    const isGps = kind === 'gps';
+    return window.L.divIcon({
+      className: 'map-pin' + (isGps ? ' gps' : ''),
+      html: (isGps ? '<span class="pulse" aria-hidden="true"></span>' : '') + (isGps ? GPS_SVG : PIN_SVG),
+      iconSize: [26, 26],
+      iconAnchor: isGps ? [13, 13] : [13, 26],
+    });
+  }
+
+  /* Iran's rough geographic centre — used when no IP location is available. */
+  const IRAN_CENTER = [32.4279, 53.688];
+
+  function initLeafletMap(widget, cfg) {
+    const hasIp = typeof cfg.lat === 'number' && typeof cfg.lng === 'number';
+    const center = hasIp ? [cfg.lat, cfg.lng] : IRAN_CENTER;
+
+    const map = window.L.map(widget, { attributionControl: true }).setView(center, hasIp ? 12 : 5);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    if (hasIp) {
+      const ipMarker = window.L.marker(center, { icon: makeDivIcon('ip') }).addTo(map);
+      if (cfg.title) ipMarker.bindTooltip(cfg.title);
+    }
+
+    return map;
+  }
+
   function initMap() {
     const widget = $('mapWidget');
     const geoBtn = $('geoBtn');
-    const gpsMarker = $('gpsMarker');
     const gpsLegend = $('gpsLegend');
     const status = $('geoStatus');
     if (!widget || !geoBtn) return;
+
+    const cfg = window.APP_MAP || {};
+    const wantsOnline = widget.dataset.onlineMap === '1' && !!cfg.online;
+    const leafletReady = wantsOnline && window.L && typeof window.L.map === 'function';
+
+    let map = null;
+    let gpsMarkerEl = null; // fallback (static map) GPS marker element
+    let gpsMarkerLL = null; // Leaflet GPS marker instance
+
+    if (wantsOnline && !leafletReady) {
+      // Leaflet didn't load (blocked/offline) — degrade to a simple message
+      // rather than a blank box; the disabled-online-map path below still
+      // fully covers the "map disabled" case server-side.
+      widget.innerHTML = '<p class="map-unavailable">' + escapeHtml(T('Map Unavailable')) + '</p>';
+    } else if (leafletReady) {
+      map = initLeafletMap(widget, cfg);
+    } else {
+      gpsMarkerEl = $('gpsMarker');
+    }
 
     const setStatus = (msg, isError) => {
       if (!status) return;
@@ -127,12 +179,24 @@
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude, longitude, accuracy } = pos.coords;
-          placeMarker(gpsMarker, latitude, longitude);
-          gpsMarker.hidden = false;
-          if (gpsLegend) gpsLegend.hidden = false;
           const acc = Math.round(accuracy || 0);
+
+          if (map) {
+            if (gpsMarkerLL) {
+              gpsMarkerLL.setLatLng([latitude, longitude]);
+            } else {
+              gpsMarkerLL = window.L.marker([latitude, longitude], { icon: makeDivIcon('gps') }).addTo(map);
+            }
+            gpsMarkerLL.bindTooltip(fmt(T('Precise Location Title'), String(acc)));
+            map.panTo([latitude, longitude]);
+          } else if (gpsMarkerEl) {
+            placeMarker(gpsMarkerEl, latitude, longitude);
+            gpsMarkerEl.hidden = false;
+            gpsMarkerEl.title = fmt(T('Precise Location Title'), String(acc));
+          }
+
+          if (gpsLegend) gpsLegend.hidden = false;
           setStatus(fmt(T('Accuracy Message'), acc.toLocaleString(NUM_LOCALE)), false);
-          gpsMarker.title = fmt(T('Precise Location Title'), String(acc));
           geoBtn.disabled = false;
         },
         (err) => {

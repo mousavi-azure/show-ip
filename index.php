@@ -27,10 +27,9 @@ $pageDescription = t('Home Meta Description', $translations);
 $userIP = getClientIp();
 // For local development override: $userIP = '8.8.8.8';
 
-/* ───────── CLI / API mode (e.g. `curl show-ip.ir`) ─────────
-   - curl/wget/scripts            -> plain-text IP (no API call, instant)
-   - ?format=text  or  /ip        -> plain-text IP
-   - ?format=json  or  /json      -> full JSON details                       */
+/* ───────── CLI mode (e.g. `curl show-ip.ir`) ─────────
+   - curl/wget/scripts       -> plain-text IP (no API call, instant)
+   - ?format=text  or  /ip   -> plain-text IP                        */
 $format = strtolower((string)($_GET['format'] ?? ''));
 if ($format === '' && isConsoleClient()) {
     $format = 'text';
@@ -42,17 +41,14 @@ if ($format === 'text' || $format === 'ip' || $format === 'plain') {
     echo $userIP . "\n";
     exit;
 }
-if ($format === 'json') {
-    $apiData = fetchIpDataCached($userIP, IPDATA_API_KEYS, IPDATA_VERIFY_SSL, IPDATA_TIMEOUT, IPDATA_CACHE_TTL);
-    unset($apiData['_cache']);
-    header('Content-Type: application/json; charset=utf-8');
-    header('Access-Control-Allow-Origin: *');
-    header('X-Robots-Tag: noindex');
-    echo json_encode($apiData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-    exit;
-}
+// Bots/crawlers get the full HTML (good for SEO), but never trigger a live
+// geolocation lookup for their own IP — nobody needs a crawler's
+// geolocation, and it was pure ipdata.co quota waste.
+$isBot = isBotClient();
 
-$ipData = fetchIpDataCached($userIP, IPDATA_API_KEYS, IPDATA_VERIFY_SSL, IPDATA_TIMEOUT, IPDATA_CACHE_TTL);
+$ipData = $isBot
+    ? ['message' => t('Bot Lookup Skipped', $translations)]
+    : fetchIpDataCached($userIP, IPDATA_API_KEYS, IPDATA_VERIFY_SSL, IPDATA_TIMEOUT, IPDATA_CACHE_TTL);
 unset($ipData['_cache']);
 $hasError = isset($ipData['error']) || isset($ipData['message']);
 
@@ -61,7 +57,8 @@ $urlEn = APP_URL . '/en';
 $canonicalUrl = $lang === 'en' ? $urlEn : $urlFa;
 $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/img/og-image.png');
 
-// --- Local map marker position (plotted on the self-hosted world map, no external tile server) ---
+// --- Map: online (Leaflet + OSM) unless disabled, else the self-hosted static fallback ---
+$useOnlineMap = ONLINE_MAP_ENABLED;
 $lat = is_numeric($ipData['latitude'] ?? null) ? (float)$ipData['latitude'] : null;
 $lng = is_numeric($ipData['longitude'] ?? null) ? (float)$ipData['longitude'] : null;
 $osmLink = null;
@@ -118,6 +115,7 @@ if (!empty($ipData['time_zone']['current_time'])) {
 
 // --- Small translation subset exposed to client-side JS ---
 $jsI18nKeys = [
+    'Map Unavailable',
     'Geolocation Not Supported', 'Locating', 'Accuracy Message', 'Permission Denied',
     'Position Unavailable', 'Position Timeout', 'Location Error', 'Precise Location Title',
     'IP Copied', 'Copied', 'Calc Missing Fields', 'Calc Generic Error', 'Calc Invalid Response',
@@ -182,6 +180,15 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
 
     <!-- Self-hosted CSS (no external libraries) -->
     <link rel="stylesheet" href="/assets/css/site.css">
+
+    <?php if (!$hasError && $useOnlineMap): ?>
+    <!-- Online map (Leaflet + OpenStreetMap tiles); only loaded when there is a location to show -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://tile.openstreetmap.org">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+          integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w=="
+          crossorigin="anonymous" referrerpolicy="no-referrer">
+    <?php endif; ?>
 
     <!-- Structured data: WebApplication + breadcrumbs + FAQ -->
     <script type="application/ld+json">
@@ -313,7 +320,8 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
                     </ul>
 
                     <div class="map-shell">
-                        <div class="map-widget" id="mapWidget" data-ip-lat="<?= e((string)($lat ?? '')) ?>" data-ip-lng="<?= e((string)($lng ?? '')) ?>">
+                        <div class="map-widget" id="mapWidget" data-online-map="<?= $useOnlineMap ? '1' : '0' ?>">
+                            <?php if (!$useOnlineMap): ?>
                             <img class="map-img" src="/assets/img/world-map.svg" alt="<?= e(t('Map Alt', $translations)) ?>" loading="lazy" decoding="async" fetchpriority="low" width="940" height="477">
                             <div class="map-graticule" aria-hidden="true"></div>
                             <?php if ($mapLeftPct !== null): ?>
@@ -326,6 +334,7 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
                             <button type="button" class="map-marker map-marker-gps" id="gpsMarker" hidden title="<?= e(t('Your precise location', $translations)) ?>">
                                 <span class="pulse" aria-hidden="true"></span><?= icon('crosshair-gps') ?>
                             </button>
+                            <?php endif; ?>
                         </div>
                         <div class="map-legend">
                             <?php if ($mapLeftPct !== null): ?>
@@ -346,7 +355,10 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
                         <span class="geo-status" id="geoStatus" hidden></span>
                     </div>
                     <p style="color:var(--text-muted);font-size:.76rem;margin-top:10px;line-height:1.8;">
-                        <?= icon('info') ?> <?= e(t('Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere.', $translations)) ?>
+                        <?= icon('info') ?>
+                        <?= $useOnlineMap
+                            ? e(t('Map tiles are loaded from OpenStreetMap. Precise location uses your browser only and is never sent anywhere.', $translations))
+                            : e(t('Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere.', $translations)) ?>
                     </p>
                 </div>
             </div>
@@ -463,7 +475,6 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
                 $cmds = [
                     ['curl ' . $host,          t('CLI Desc Plain', $translations)],
                     ['curl ' . $host . '/ip',   t('CLI Desc IP', $translations)],
-                    ['curl ' . $host . '/json', t('CLI Desc JSON', $translations)],
                 ];
                 foreach ($cmds as [$cmd, $desc]): ?>
                 <div class="term-line">
@@ -531,7 +542,18 @@ foreach ($jsI18nKeys as $k) { $jsI18n[$k] = t($k, $translations); }
 <script>
 window.APP_LANG = <?= json_encode($lang) ?>;
 window.APP_I18N = <?= json_encode($jsI18n, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+window.APP_MAP = <?= json_encode([
+    'online' => !$hasError && $useOnlineMap,
+    'lat' => $hasError ? null : $lat,
+    'lng' => $hasError ? null : $lng,
+    'title' => (!$hasError && $cityDisplay !== '') ? $cityDisplay : null,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 </script>
+<?php if (!$hasError && $useOnlineMap): ?>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+        integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<?php endif; ?>
 <script src="/assets/js/site.js" defer></script>
 </body>
 </html>
