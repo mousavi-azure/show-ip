@@ -15,7 +15,10 @@ $translations = require __DIR__ . "/includes/i18n.$lang.php";
 $faqs = require __DIR__ . "/includes/faq.$lang.php";
 /** @var array<string,array{title:string,description:string,excerpt:string,date:string}> $blogArticles */
 $blogArticles = require __DIR__ . "/includes/blog-meta.$lang.php";
-$relatedFaqSlugs = ['what-is-an-ip-address', 'how-vpn-changes-your-ip', 'private-vs-public-ip'];
+$relatedFaqSlugs = [
+    'what-is-an-ip-address', 'private-vs-public-ip', 'what-is-cgnat',
+    'how-to-change-your-ip-address', 'how-vpn-changes-your-ip', 'check-vpn-ip-dns-webrtc-leak',
+];
 
 $pageTitle = t('FAQ Meta Title', $translations) . ' | ' . APP_NAME;
 $pageDescription = t('FAQ Meta Description', $translations);
@@ -30,17 +33,7 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>
-    (() => {
-        const saved = localStorage.getItem('theme');
-        let theme = saved;
-        if (!theme) {
-            const hour = new Date().getHours();
-            theme = (hour >= 18 || hour < 6) ? 'dark' : 'light';
-        }
-        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    })();
-    </script>
+    <?php include __DIR__ . '/includes/partials/theme-init.php'; ?>
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <meta name="author" content="<?= e(APP_AUTHOR) ?>">
@@ -52,7 +45,7 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
     <link rel="alternate" href="<?= e($urlEn) ?>" hreflang="en">
     <link rel="alternate" href="<?= e($urlFa) ?>" hreflang="x-default">
 
-    <meta property="og:type" content="article">
+    <meta property="og:type" content="website">
     <meta property="og:locale" content="<?= $lang === 'en' ? 'en_US' : 'fa_IR' ?>">
     <meta property="og:locale:alternate" content="<?= $lang === 'en' ? 'fa_IR' : 'en_US' ?>">
     <meta property="og:site_name" content="<?= e(APP_NAME) ?>">
@@ -62,13 +55,17 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
     <meta property="og:image" content="<?= e($ogImage) ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="<?= e(sprintf(t('Logo Alt', $translations), APP_NAME)) ?>">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($pageTitle) ?>">
+    <meta name="twitter:description" content="<?= e($pageDescription) ?>">
+    <meta name="twitter:image" content="<?= e($ogImage) ?>">
 
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="preload" href="/assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css">
+    <link rel="stylesheet" href="/assets/css/site.css?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>">
 
     <script type="application/ld+json">
     <?= json_encode([
@@ -97,32 +94,13 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
 
 <body>
 
-<header class="site-header">
-    <div class="container">
-        <a class="brand" href="<?= e($homeUrl) ?>">
-            <img src="/assets/img/logo.svg" width="42" height="42" alt="<?= e(sprintf(t('Logo Alt', $translations), APP_NAME)) ?>">
-            <div>
-                <div class="brand-title"><?= e(APP_NAME) ?></div>
-                <div class="brand-subtitle"><?= e(t('Brand Subtitle', $translations)) ?></div>
-            </div>
-        </a>
-        <nav class="header-actions">
-            <a class="btn-pill alt" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Show My IP Nav', $translations)) ?></a>
-            <a class="btn-pill" href="<?= e($homeUrl) ?>#calculator"><?= icon('calculator') ?> <?= e(t('Tools & Calculator', $translations)) ?></a>
-            <a class="btn-pill" href="<?= $lang === 'en' ? '/en/blog' : '/blog' ?>"><?= icon('list') ?> <?= e(t('Blog', $translations)) ?></a>
-            <?php if ($lang === 'en'): ?>
-                <a class="btn-pill lang-switch" href="/faq" hreflang="fa-IR" lang="fa" dir="rtl">فارسی</a>
-            <?php else: ?>
-                <a class="btn-pill lang-switch" href="/en/faq" hreflang="en" lang="en" dir="ltr">English</a>
-            <?php endif; ?>
-            <button type="button" class="theme-toggle" id="themeToggle" title="<?= e(t('Toggle theme', $translations)) ?>" aria-label="<?= e(t('Toggle theme', $translations)) ?>">
-                <?= icon('moon', 'ic ic-moon') ?><?= icon('sun', 'ic ic-sun') ?>
-            </button>
-        </nav>
-    </div>
-</header>
+<?php
+$navActive = 'faq';
+$altLangPath = $lang === 'en' ? '/faq' : '/en/faq';
+include __DIR__ . '/includes/partials/header.php';
+?>
 
-<main class="container">
+<main class="container" id="main">
 
     <div class="hero">
         <span class="hero-eyebrow"><?= icon('list') ?> <?= e(t('Guide', $translations)) ?></span>
@@ -141,7 +119,7 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
         </div>
 
         <div class="section-head">
-            <a class="btn-calc" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Back To Home CTA', $translations)) ?></a>
+            <a class="btn btn-primary" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Back To Home CTA', $translations)) ?></a>
         </div>
     </section>
 
@@ -159,17 +137,11 @@ $ogImage = APP_URL . ($lang === 'en' ? '/assets/img/og-image-en.png' : '/assets/
         </div>
     </section>
 
-    <footer class="footer">
-        <p class="footer-credit">
-            <?= e(t('Footer Credit Prefix', $translations)) ?> <?= icon('heart') ?> <?= e(t('Footer Credit Suffix', $translations)) ?>
-            <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer"><?= e(APP_AUTHOR) ?></a>
-            — <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer">mousavi.dev</a>
-        </p>
-        <p class="footer-meta">© <?= date('Y') ?> <a href="<?= e($homeUrl) ?>"><?= e(APP_NAME) ?></a> — <?= e(t('All Rights Reserved', $translations)) ?> · <span class="footer-version">v<?= e(APP_VERSION) ?></span></p>
-    </footer>
 
 </main>
 
-<script src="/assets/js/site.js" defer></script>
+<?php include __DIR__ . '/includes/partials/footer.php'; ?>
+
+<script src="/assets/js/site.js?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>" defer></script>
 </body>
 </html>

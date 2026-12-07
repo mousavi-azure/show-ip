@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
-Disallow: /ip
+# Plain-text API endpoints and the calculator backend: useful for people and
+# tools, nothing for a search index.
+Disallow: /ip$
+Disallow: /ip/
+Disallow: /ip_calculator.php
 Disallow: /*?format=
 
 Sitemap: https://show-ip.ir/sitemap.xml
-

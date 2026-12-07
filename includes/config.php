@@ -69,11 +69,22 @@ define('IPDATA_CACHE_TTL', (int)(getenv('IPDATA_CACHE_TTL') ?: '1800'));
 /*
  * Max fresh (cache-miss) ipdata.co calls allowed per rolling minute, site-wide.
  * A last-resort circuit breaker: even if something slips past the bot filter
- * and the trusted-proxy check below, a traffic spike or scraper burst can't
- * drain the whole key pool in one go — extra requests get a graceful
- * "try again shortly" response instead of hitting the API.
+ * and the trusted-proxy check below, a traffic spike or a distributed
+ * scraper (many genuinely-different source IPs, so the per-IP cache alone
+ * can't stop it) can't drain the whole key pool in one go — extra requests
+ * get a graceful "try again shortly" response instead of hitting the API.
+ * Default is deliberately low; raise it in .env if real traffic needs more.
  */
-define('IPDATA_CALL_BUDGET_PER_MIN', (int)(getenv('IPDATA_CALL_BUDGET_PER_MIN') ?: '60'));
+define('IPDATA_CALL_BUDGET_PER_MIN', (int)(getenv('IPDATA_CALL_BUDGET_PER_MIN') ?: '15'));
+
+/*
+ * Emergency kill switch: set IPDATA_LOOKUP_ENABLED=false in .env to stop
+ * ALL fresh ipdata.co calls instantly, site-wide (already-cached results
+ * still serve normally) — no code change or redeploy needed, just edit
+ * .env on the server. Use this to immediately stop quota bleeding from an
+ * ongoing attack while investigating, then flip back to true once mitigated.
+ */
+define('IPDATA_LOOKUP_ENABLED', (getenv('IPDATA_LOOKUP_ENABLED') ?: 'true') === 'true');
 
 /*
  * Reverse proxies / CDNs allowed to hand us the real visitor IP via
@@ -90,14 +101,20 @@ $defaultTrustedProxies = [
     // Loopback — local dev / a reverse proxy on the same host.
     '127.0.0.1/32', '::1/128',
     // ArvanCloud edge network (show-ip.ir currently runs behind it).
-    // Source: https://github.com/arvancloud/ar-ngxrealip — re-check periodically,
-    // ArvanCloud can add edge ranges over time.
+    // Sources: https://github.com/arvancloud/ar-ngxrealip and the official
+    // https://www.arvancloud.ir/en/ips.txt — re-check periodically, ArvanCloud
+    // adds edge ranges over time. A range missing here makes that edge node's
+    // visitors show up with ArvanCloud's IP instead of their own (the proxy
+    // headers are ignored when the peer isn't listed).
     '185.143.232.0/22', '92.114.16.80/28', '2.146.0.0/28', '46.224.2.32/29',
     '83.123.255.56/31', '188.229.116.16/29', '164.138.128.28/31', '94.182.182.28/30',
     '185.17.115.176/30', '5.213.255.36/31', '185.228.238.0/28', '94.182.153.24/29',
     '94.101.182.0/27', '158.255.77.238/31', '81.12.28.16/29', '176.65.192.202/31',
     '2.144.3.128/28', '89.45.48.64/28', '37.32.16.0/27', '37.32.17.0/27',
     '37.32.18.0/27', '37.32.19.0/27', '185.215.232.0/22',
+    // Added from ips.txt (were missing -> visitors behind these edges got Arvan's IP).
+    '178.131.120.48/28', '94.101.183.0/28', '78.157.36.112/28', '95.38.61.80/28',
+    '193.24.119.0/29',
 ];
 $envTrustedProxies = [];
 foreach (preg_split('/[\s,]+/', (string)(getenv('TRUSTED_PROXIES') ?: '')) ?: [] as $cidr) {
@@ -109,10 +126,11 @@ foreach (preg_split('/[\s,]+/', (string)(getenv('TRUSTED_PROXIES') ?: '')) ?: []
 define('APP_TRUSTED_PROXIES', array_values(array_unique(array_merge($defaultTrustedProxies, $envTrustedProxies))));
 
 /*
- * Online map widget (Leaflet + OpenStreetMap tiles, no API key needed).
- * Set to false to always use the old self-hosted static SVG map instead —
- * e.g. if OSM tiles turn out to be slow/unreachable for enough visitors.
- * Either way, the static map remains the automatic client-side fallback if
- * the online map's JS fails to load.
+ * World map (Leaflet + OpenStreetMap tiles, no API key). It is only used for
+ * visitors OUTSIDE Iran — Iranian IPs get the self-hosted province/city SVG
+ * map (assets/data/iran-*.json), which never touches a third party. Leaflet is
+ * loaded lazily when the map scrolls into view, never as a render-blocking
+ * asset. Set ONLINE_MAP_ENABLED=false to stop auto-loading it (visitors then
+ * get a "load detailed map" button instead).
  */
 define('ONLINE_MAP_ENABLED', (getenv('ONLINE_MAP_ENABLED') ?: 'true') === 'true');

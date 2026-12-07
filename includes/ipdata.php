@@ -1,6 +1,29 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/offline-geoip.php';
+
+/**
+ * Attaches a best-effort offline country lookup to an error result so the
+ * page can still show *something* (country + flag) instead of a bare "not
+ * available" banner whenever ipdata.co can't be reached — kill switch on,
+ * rate budget hit, all keys exhausted, or a network failure. The original
+ * error/status is kept, so callers can still tell this was a degraded
+ * response; 'offline' => true marks the extra fields as coming from the
+ * local NirSoft-based index rather than a live lookup.
+ *
+ * @param array<string,mixed> $errorResult
+ * @return array<string,mixed>
+ */
+function withOfflineFallback(string $ip, array $errorResult): array {
+    $offline = offlineCountryLookup($ip);
+    if ($offline !== null) {
+        $errorResult['offline'] = true;
+        $errorResult += $offline;
+    }
+    return $errorResult;
+}
+
 /**
  * Fetch IP info from ipdata.co (single API key).
  *
@@ -208,8 +231,14 @@ function apiCallBudgetAvailable(string $dir, int $limitPerMinute): bool {
  * @return array<string,mixed>
  */
 function fetchIpDataCached(string $ip, array $apiKeys, bool $verifySSL = true, int $timeout = 15, int $ttl = 1800): array {
+    $killSwitchOn = defined('IPDATA_LOOKUP_ENABLED') && !IPDATA_LOOKUP_ENABLED;
+
     if ($ttl <= 0 || !filter_var($ip, FILTER_VALIDATE_IP)) {
-        return fetchIpDataMulti($ip, $apiKeys, $verifySSL, $timeout);
+        if ($killSwitchOn) {
+            return withOfflineFallback($ip, ['error' => 'سرویس موقعیت‌یابی موقتاً غیرفعال است.', 'status' => 503]);
+        }
+        $result = fetchIpDataMulti($ip, $apiKeys, $verifySSL, $timeout);
+        return isset($result['error']) ? withOfflineFallback($ip, $result) : $result;
     }
 
     $dir = dirname(__DIR__) . '/.cache/ipdata';
@@ -225,9 +254,16 @@ function fetchIpDataCached(string $ip, array $apiKeys, bool $verifySSL = true, i
 
     gcIpDataCache($dir, max($ttl * 2, 3600));
 
+    // Emergency stop: no fresh call is made at all while the kill switch is
+    // on, whatever the rate budget says — already-cached results above are
+    // unaffected.
+    if ($killSwitchOn) {
+        return withOfflineFallback($ip, ['error' => 'سرویس موقعیت‌یابی موقتاً غیرفعال است.', 'status' => 503]);
+    }
+
     $budgetDir = dirname(__DIR__) . '/.cache/ratelimit';
     if (defined('IPDATA_CALL_BUDGET_PER_MIN') && !apiCallBudgetAvailable($budgetDir, IPDATA_CALL_BUDGET_PER_MIN)) {
-        return ['error' => 'سرویس موقتاً شلوغ است، لطفاً کمی بعد دوباره تلاش کنید.', 'status' => 429];
+        return withOfflineFallback($ip, ['error' => 'سرویس موقتاً شلوغ است، لطفاً کمی بعد دوباره تلاش کنید.', 'status' => 429]);
     }
 
     $result = fetchIpDataMulti($ip, $apiKeys, $verifySSL, $timeout);
@@ -243,7 +279,8 @@ function fetchIpDataCached(string $ip, array $apiKeys, bool $verifySSL = true, i
                 LOCK_EX
             );
         }
+        return $result;
     }
 
-    return $result;
+    return withOfflineFallback($ip, $result);
 }

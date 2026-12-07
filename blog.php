@@ -30,7 +30,12 @@ if ($notFound) {
 }
 
 if ($article !== null) {
-    $pageTitle = $article['title'] . ' | ' . APP_NAME;
+    // Brand suffix only while the whole title still fits a search-result line
+    // (~65 chars); a longer title keeps its full wording instead of being cut off.
+    $pageTitle = $article['title'];
+    if (mb_strlen($pageTitle) + mb_strlen(APP_NAME) + 3 <= 65) {
+        $pageTitle .= ' | ' . APP_NAME;
+    }
     $pageDescription = $article['description'];
     $urlFa = APP_URL . '/blog/' . $slug;
     $urlEn = APP_URL . '/en/blog/' . $slug;
@@ -47,35 +52,23 @@ if ($article !== null) {
 $canonicalUrl = $lang === 'en' ? $urlEn : $urlFa;
 
 $bodyHtml = null;
+$toc = [];
+$readMinutes = 0;
 if ($article !== null) {
     $bodyHtml = require __DIR__ . "/includes/blog/$slug.$lang.php";
+    // <h2> ids + table of contents (jump links), and a reading-time estimate.
+    [$bodyHtml, $toc] = addHeadingAnchors((string)$bodyHtml);
+    $readMinutes = readingMinutes($bodyHtml, $lang);
 }
 
-// Up to 3 related articles (next ones in registry order, wrapping around).
-$relatedSlugs = [];
-if ($slug !== null && $article !== null) {
-    $idx = array_search($slug, $slugsInOrder, true);
-    $count = count($slugsInOrder);
-    for ($i = 1; $i <= $count - 1 && count($relatedSlugs) < 3; $i++) {
-        $relatedSlugs[] = $slugsInOrder[($idx + $i) % $count];
-    }
-}
+// Up to 3 related articles: the article's hand-picked cluster first, then its section.
+$relatedSlugs = ($slug !== null && $article !== null) ? relatedArticleSlugs($articles, $slug, 3) : [];
 ?><!DOCTYPE html>
 <html lang="<?= e($htmlLang) ?>" dir="<?= e($htmlDir) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>
-    (() => {
-        const saved = localStorage.getItem('theme');
-        let theme = saved;
-        if (!theme) {
-            const hour = new Date().getHours();
-            theme = (hour >= 18 || hour < 6) ? 'dark' : 'light';
-        }
-        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    })();
-    </script>
+    <?php include __DIR__ . '/includes/partials/theme-init.php'; ?>
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <meta name="author" content="<?= e(APP_AUTHOR) ?>">
@@ -101,6 +94,7 @@ if ($slug !== null && $article !== null) {
     <meta property="og:image" content="<?= e($ogImage) ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="<?= e(sprintf(t('Logo Alt', $translations), APP_NAME)) ?>">
     <?php if ($article !== null): ?>
     <meta property="article:published_time" content="<?= e($articlePublished) ?>">
     <meta property="article:modified_time" content="<?= e($articleModified) ?>">
@@ -119,7 +113,7 @@ if ($slug !== null && $article !== null) {
     <link rel="manifest" href="/site.webmanifest">
     <link rel="preload" href="/assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css">
+    <link rel="stylesheet" href="/assets/css/site.css?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>">
 
     <?php if (!$notFound): ?>
     <script type="application/ld+json">
@@ -135,7 +129,7 @@ if ($slug !== null && $article !== null) {
         ['@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumbItems],
     ];
     if ($article !== null) {
-        $wordCount = str_word_count(strip_tags((string)$bodyHtml)) ?: null;
+        $wordCount = countWords((string)$bodyHtml) ?: null;
         $articleNode = [
             '@type' => 'Article',
             'headline' => $article['title'],
@@ -155,6 +149,7 @@ if ($slug !== null && $article !== null) {
             'image' => ['@type' => 'ImageObject', 'url' => $ogImage, 'width' => 1200, 'height' => 630],
             'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonicalUrl],
             'isAccessibleForFree' => true,
+            'timeRequired' => 'PT' . $readMinutes . 'M',
         ];
         if ($articleKeywords !== '') {
             $articleNode['keywords'] = $articleKeywords;
@@ -182,12 +177,23 @@ if ($slug !== null && $article !== null) {
             ];
         }
     } else {
+        $listItems = [];
+        $pos = 0;
+        foreach ($articles as $s => $a) {
+            $listItems[] = [
+                '@type' => 'ListItem',
+                'position' => ++$pos,
+                'url' => $blogUrl . '/' . $s,
+                'name' => $a['title'],
+            ];
+        }
         $graph[] = [
             '@type' => 'CollectionPage',
             'name' => t('Blog Meta Title', $translations),
             'description' => $pageDescription,
             'url' => $canonicalUrl,
             'inLanguage' => $htmlLang,
+            'mainEntity' => ['@type' => 'ItemList', 'numberOfItems' => count($listItems), 'itemListElement' => $listItems],
         ];
     }
     echo json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -198,31 +204,13 @@ if ($slug !== null && $article !== null) {
 
 <body>
 
-<header class="site-header">
-    <div class="container">
-        <a class="brand" href="<?= e($homeUrl) ?>">
-            <img src="/assets/img/logo.svg" width="42" height="42" alt="<?= e(sprintf(t('Logo Alt', $translations), APP_NAME)) ?>">
-            <div>
-                <div class="brand-title"><?= e(APP_NAME) ?></div>
-                <div class="brand-subtitle"><?= e(t('Brand Subtitle', $translations)) ?></div>
-            </div>
-        </a>
-        <nav class="header-actions">
-            <a class="btn-pill alt" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Show My IP Nav', $translations)) ?></a>
-            <a class="btn-pill" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Blog', $translations)) ?></a>
-            <?php if ($lang === 'en'): ?>
-                <a class="btn-pill lang-switch" href="<?= e($urlFa) ?>" hreflang="fa-IR" lang="fa" dir="rtl">فارسی</a>
-            <?php else: ?>
-                <a class="btn-pill lang-switch" href="<?= e($urlEn) ?>" hreflang="en" lang="en" dir="ltr">English</a>
-            <?php endif; ?>
-            <button type="button" class="theme-toggle" id="themeToggle" title="<?= e(t('Toggle theme', $translations)) ?>" aria-label="<?= e(t('Toggle theme', $translations)) ?>">
-                <?= icon('moon', 'ic ic-moon') ?><?= icon('sun', 'ic ic-sun') ?>
-            </button>
-        </nav>
-    </div>
-</header>
+<?php
+$navActive = 'blog';
+$altLangPath = $slug !== null && $article !== null ? (($lang === 'en' ? '' : '/en') . '/blog/' . $slug) : ($lang === 'en' ? '/blog' : '/en/blog');
+include __DIR__ . '/includes/partials/header.php';
+?>
 
-<main class="container">
+<main class="container" id="main">
 
     <?php if ($notFound): ?>
 
@@ -232,7 +220,7 @@ if ($slug !== null && $article !== null) {
             <p class="hero-subtitle"><?= e(t('Article Not Found Body', $translations)) ?></p>
         </div>
         <div class="section-head">
-            <a class="btn-calc" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Back to Articles', $translations)) ?></a>
+            <a class="btn btn-primary" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Back to Articles', $translations)) ?></a>
         </div>
 
     <?php elseif ($article !== null): ?>
@@ -246,17 +234,30 @@ if ($slug !== null && $article !== null) {
         <div class="hero article-hero">
             <h1 class="hero-title"><?= e($article['title']) ?></h1>
             <p class="article-meta">
-                <?= icon('clock') ?> <?= e(t('Published', $translations)) ?>:
-                <time datetime="<?= e($articlePublished) ?>"><?= e(displayDate($articlePublished, $lang)) ?></time>
+                <span><?= icon('clock') ?> <?= e(t('Published', $translations)) ?>:
+                    <time datetime="<?= e($articlePublished) ?>"><?= e(displayDate($articlePublished, $lang)) ?></time></span>
                 <?php if ($articleModified !== $articlePublished): ?>
-                    · <?= e(t('Updated', $translations)) ?>:
-                    <time datetime="<?= e($articleModified) ?>"><?= e(displayDate($articleModified, $lang)) ?></time>
+                <span><?= e(t('Updated', $translations)) ?>:
+                    <time datetime="<?= e($articleModified) ?>"><?= e(displayDate($articleModified, $lang)) ?></time></span>
                 <?php endif; ?>
+                <span><?= icon('user') ?> <?= e(t('By Author', $translations)) ?>
+                    <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener author"><?= e(APP_AUTHOR) ?></a></span>
+                <span><?= e(sprintf(t('Reading Time', $translations), $lang === 'fa' ? faDigits((string)$readMinutes) : (string)$readMinutes)) ?></span>
             </p>
         </div>
 
         <article class="card article-card">
             <div class="card-body article-prose">
+                <?php if (count($toc) >= 3): ?>
+                <nav class="article-toc" aria-label="<?= e(t('Table of Contents', $translations)) ?>">
+                    <div class="article-toc-title"><?= icon('list') ?> <?= e(t('Table of Contents', $translations)) ?></div>
+                    <ol>
+                        <?php foreach ($toc as $item): ?>
+                        <li><a href="#<?= e($item['id']) ?>"><?= e($item['text']) ?></a></li>
+                        <?php endforeach; ?>
+                    </ol>
+                </nav>
+                <?php endif; ?>
                 <?= $bodyHtml ?>
             </div>
         </article>
@@ -268,7 +269,7 @@ if ($slug !== null && $article !== null) {
                     <div class="cta-title"><?= e(APP_NAME) ?></div>
                     <div class="cta-text"><?= e(t('Home Meta Description', $translations)) ?></div>
                 </div>
-                <a class="btn-calc" href="<?= e($homeUrl) ?>"><?= icon('zap') ?> <?= e(t('Try The Tool', $translations)) ?></a>
+                <a class="btn btn-primary" href="<?= e($homeUrl) ?>"><?= icon('zap') ?> <?= e(t('Try The Tool', $translations)) ?></a>
             </div>
         </div>
 
@@ -288,7 +289,7 @@ if ($slug !== null && $article !== null) {
         <?php endif; ?>
 
         <div class="section-head">
-            <a class="btn-pill alt" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Back to Articles', $translations)) ?></a>
+            <a class="btn" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Back to Articles', $translations)) ?></a>
         </div>
 
     <?php else: ?>
@@ -302,6 +303,7 @@ if ($slug !== null && $article !== null) {
         <div class="blog-grid">
             <?php foreach ($articles as $s => $a): ?>
             <a class="blog-card" href="<?= e($blogUrl . '/' . $s) ?>">
+                <?php if (!empty($a['section'])): ?><span class="blog-card-section"><?= e($a['section']) ?></span><?php endif; ?>
                 <h2 class="blog-card-title"><?= e($a['title']) ?></h2>
                 <p class="blog-card-excerpt"><?= e($a['excerpt']) ?></p>
                 <time class="blog-card-date" datetime="<?= e($a['modified'] ?? $a['date']) ?>"><?= e(displayDate($a['modified'] ?? $a['date'], $lang)) ?></time>
@@ -312,17 +314,11 @@ if ($slug !== null && $article !== null) {
 
     <?php endif; ?>
 
-    <footer class="footer">
-        <p class="footer-credit">
-            <?= e(t('Footer Credit Prefix', $translations)) ?> <?= icon('heart') ?> <?= e(t('Footer Credit Suffix', $translations)) ?>
-            <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer"><?= e(APP_AUTHOR) ?></a>
-            — <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer">mousavi.dev</a>
-        </p>
-        <p class="footer-meta">© <?= date('Y') ?> <a href="<?= e($homeUrl) ?>"><?= e(APP_NAME) ?></a> — <?= e(t('All Rights Reserved', $translations)) ?> · <span class="footer-version">v<?= e(APP_VERSION) ?></span></p>
-    </footer>
 
 </main>
 
-<script src="/assets/js/site.js" defer></script>
+<?php include __DIR__ . '/includes/partials/footer.php'; ?>
+
+<script src="/assets/js/site.js?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>" defer></script>
 </body>
 </html>

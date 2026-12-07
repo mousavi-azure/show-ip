@@ -15,9 +15,9 @@ Show-IP.ir is a lightweight, framework-free (plain PHP) web tool that shows your
 
 ## Why this project is different
 
-Most IP-lookup tools embed the location map through an iframe pointed at OpenStreetMap or Google Maps, which can be slow or unreliable for some visitors.
+Most IP-lookup tools embed the location map through an iframe pointed at OpenStreetMap or Google Maps, which can be slow or unreliable for some visitors — and a generic world map is a poor fit for Iranian IPs, whose lookups usually resolve to a province or just the country.
 
-Show-IP.ir renders its own map with **Leaflet + OpenStreetMap tiles** — no iframe, no API key required. If that online map fails to load (or is turned off entirely via `ONLINE_MAP_ENABLED=false` in `.env`), the site falls back automatically to the original fully self-hosted map: a single optimized SVG file, with zero network requests to any external service, its marker position calculated with a simple equirectangular projection from latitude/longitude.
+Show-IP.ir therefore ships its own **self-hosted Iran map**: 31 province outlines (derived from geoBoundaries / OpenStreetMap data, ODbL) and 156 city points, drawn client-side as one small SVG from two cached JSON files (`assets/data/iran-map.json`, `assets/data/iran-cities.json`; rebuild with `tools/build-iran-map.py`). It highlights the visitor's province, zooms into it, pins the city when the lookup is city-precise, and — importantly — shows *no pin* when the API only knows the country (a country centroid is not a location). The "use my precise location" button maps GPS coordinates to the province and nearest city. No third-party request is needed. Visitors outside Iran get a Leaflet + OpenStreetMap world map, loaded lazily when it scrolls into view (never render-blocking) with a text fallback.
 
 ## Features
 
@@ -28,7 +28,7 @@ Show-IP.ir renders its own map with **Leaflet + OpenStreetMap tiles** — no ifr
 - **CLI mode**: exactly like `ifconfig.me` — `curl show-ip.ir` returns your public IP as plain text.
 
 ### Map & privacy
-- **Online map with an offline fallback**: Leaflet + OpenStreetMap tiles, no API key required; if it's disabled (`ONLINE_MAP_ENABLED=false`) or fails to load, it falls back automatically to the original fully self-hosted static map.
+- **Self-hosted Iran map**: province highlight + zoom, city pins, precision-aware (city / region / country-only), GPS → province & nearest city; Leaflet + OSM is used only for non-Iranian IPs and is lazy-loaded.
 - **Precise location, opt-in**: the "Use my precise location" button uses the browser's own `navigator.geolocation` — those coordinates are only ever rendered on the map inside your own browser, never sent to or stored on any server.
 - No tracking cookies, no third-party analytics, no user data storage.
 
@@ -105,11 +105,11 @@ This formula has been tested and verified against more than 20 real-world cities
 | `IPDATA_CACHE_TTL` | Seconds to cache each IP lookup on disk (default `1800`) |
 | `IPDATA_CALL_BUDGET_PER_MIN` | Max fresh (cache-miss) ipdata.co calls per minute, site-wide (default `60`) |
 | `TRUSTED_PROXIES` | Extra proxy/CDN CIDRs to trust for the real client IP header (default: ArvanCloud's ranges only) |
-| `ONLINE_MAP_ENABLED` | Keeps the online map (Leaflet + OpenStreetMap) enabled (default `true`); set to `false` to always show the static local map instead |
+| `ONLINE_MAP_ENABLED` | Allows the lazy-loaded Leaflet + OpenStreetMap world map for visitors outside Iran (default `true`); `false` shows a "load detailed map" button instead. The Iran map is always self-hosted |
 
 ## Project philosophy
 
-No Composer, no `vendor/`, no CDN-hosted fonts or icons. Everything the site needs to render a complete page lives in this repository — a faster install and a smaller attack surface. Only two third-party services are ever used: ipdata.co for IP data, and Leaflet/OpenStreetMap for the online map (which can be turned off via `ONLINE_MAP_ENABLED=false` to always use the local static map instead).
+No Composer, no `vendor/`, no CDN-hosted fonts or icons. Everything the site needs to render a complete page lives in this repository — a faster install and a smaller attack surface. Only two third-party services are ever used: ipdata.co for IP data, and (for non-Iranian visitors only, lazily) Leaflet/OpenStreetMap for the world map.
 
 ## Contributing
 

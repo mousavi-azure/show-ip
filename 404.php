@@ -24,43 +24,23 @@ $pageTitle = t('Page Not Found', $translations) . ' | ' . APP_NAME;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>
-    (() => {
-        const saved = localStorage.getItem('theme');
-        let theme = saved;
-        if (!theme) {
-            const hour = new Date().getHours();
-            theme = (hour >= 18 || hour < 6) ? 'dark' : 'light';
-        }
-        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    })();
-    </script>
+    <?php include __DIR__ . '/includes/partials/theme-init.php'; ?>
     <title><?= e($pageTitle) ?></title>
     <meta name="robots" content="noindex, follow">
     <meta name="theme-color" content="#4f46e5">
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/css/site.css">
+    <link rel="stylesheet" href="/assets/css/site.css?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>">
 </head>
 
 <body>
 
-<header class="site-header">
-    <div class="container">
-        <a class="brand" href="<?= e($homeUrl) ?>">
-            <img src="/assets/img/logo.svg" width="42" height="42" alt="<?= e(sprintf(t('Logo Alt', $translations), APP_NAME)) ?>">
-            <div>
-                <div class="brand-title"><?= e(APP_NAME) ?></div>
-                <div class="brand-subtitle"><?= e(t('Brand Subtitle', $translations)) ?></div>
-            </div>
-        </a>
-        <nav class="header-actions">
-            <a class="btn-pill alt" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Show My IP Nav', $translations)) ?></a>
-            <a class="btn-pill" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Blog', $translations)) ?></a>
-        </nav>
-    </div>
-</header>
+<?php
+$navActive = '';
+$altLangPath = $lang === 'en' ? '/' : '/en';
+include __DIR__ . '/includes/partials/header.php';
+?>
 
-<main class="container">
+<main class="container" id="main">
 
     <div class="hero">
         <span class="hero-eyebrow"><?= icon('alert') ?> 404</span>
@@ -69,22 +49,16 @@ $pageTitle = t('Page Not Found', $translations) . ' | ' . APP_NAME;
     </div>
 
     <div class="section-head">
-        <a class="btn-calc" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Back To Home CTA', $translations)) ?></a>
-        <a class="btn-pill alt" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Blog', $translations)) ?></a>
-        <a class="btn-pill alt" href="<?= e($faqUrl) ?>"><?= icon('list') ?> <?= e(t('Frequently Asked Questions', $translations)) ?></a>
+        <a class="btn btn-primary" href="<?= e($homeUrl) ?>"><?= icon('globe') ?> <?= e(t('Back To Home CTA', $translations)) ?></a>
+        <a class="btn" href="<?= e($blogUrl) ?>"><?= icon('list') ?> <?= e(t('Blog', $translations)) ?></a>
+        <a class="btn" href="<?= e($faqUrl) ?>"><?= icon('list') ?> <?= e(t('Frequently Asked Questions', $translations)) ?></a>
     </div>
 
-    <footer class="footer">
-        <p class="footer-credit">
-            <?= e(t('Footer Credit Prefix', $translations)) ?> <?= icon('heart') ?> <?= e(t('Footer Credit Suffix', $translations)) ?>
-            <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer"><?= e(APP_AUTHOR) ?></a>
-            — <a href="<?= e(APP_AUTHOR_URL) ?>" target="_blank" rel="noopener noreferrer">mousavi.dev</a>
-        </p>
-        <p class="footer-meta">© <?= date('Y') ?> <a href="<?= e($homeUrl) ?>"><?= e(APP_NAME) ?></a> — <?= e(t('All Rights Reserved', $translations)) ?> · <span class="footer-version">v<?= e(APP_VERSION) ?></span></p>
-    </footer>
 
 </main>
 
-<script src="/assets/js/site.js" defer></script>
+<?php include __DIR__ . '/includes/partials/footer.php'; ?>
+
+<script src="/assets/js/site.js?v=<?= e((string)max((int)@filemtime(__DIR__ . '/assets/css/site.css'), (int)@filemtime(__DIR__ . '/assets/js/site.js'))) ?>" defer></script>
 </body>
 </html>

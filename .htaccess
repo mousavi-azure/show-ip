@@ -12,6 +12,20 @@
   RewriteCond %{HTTP_USER_AGENT} !(curl|wget|httpie|libwww|python-requests|powershell|go-http|okhttp) [NC]
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # ── One URL per page: 301 duplicate variants to the canonical clean URL ──
+  # THE_REQUEST holds the browser's original request line, so these never fire
+  # for the internal rewrites below (no loops). Requests that carry a query
+  # string (?lang=, ?format=) are left alone.
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s/index\.php\sHTTP/ [NC]
+  RewriteRule ^index\.php$ https://%{HTTP_HOST}/ [R=301,L]
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s/faq\.php\sHTTP/ [NC]
+  RewriteRule ^faq\.php$ https://%{HTTP_HOST}/faq [R=301,L]
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s/blog\.php\sHTTP/ [NC]
+  RewriteRule ^blog\.php$ https://%{HTTP_HOST}/blog [R=301,L]
+  # Trailing slash (/blog/, /en/, /faq/ ...) -> no slash, except real directories.
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ https://%{HTTP_HOST}/$1 [R=301,L]
+
   # ── Dynamic sitemap (generated from the blog registry, never stale) ──
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
@@ -54,6 +68,10 @@ RedirectMatch 404 (?i)^/\.(env|cache|git)(/|$)
   <FilesMatch "\.(woff2|woff)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+  # The text API endpoint and the calculator are for tools, never for the index.
+  <FilesMatch "^ip_calculator\.php$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
 </IfModule>
 
 # Correct MIME type for woff2 (older servers)
@@ -69,8 +87,11 @@ RedirectMatch 404 (?i)^/\.(env|cache|git)(/|$)
 # Cache static assets
 <IfModule mod_expires.c>
   ExpiresActive On
-  ExpiresByType text/css "access plus 7 days"
-  ExpiresByType application/javascript "access plus 7 days"
+  # CSS/JS/JSON urls carry a ?v=<filemtime> version, so a long lifetime is safe.
+  ExpiresByType text/css "access plus 30 days"
+  ExpiresByType application/javascript "access plus 30 days"
+  ExpiresByType text/javascript "access plus 30 days"
+  ExpiresByType application/json "access plus 30 days"
   ExpiresByType image/svg+xml "access plus 30 days"
   ExpiresByType font/woff2 "access plus 1 year"
 </IfModule>

@@ -245,6 +245,82 @@ function displayDate(string $iso, string $lang): string {
 }
 
 /**
+ * Whitespace-separated word count of an HTML fragment. Unlike str_word_count()
+ * this also works for Persian (which str_word_count() treats as non-letters).
+ */
+function countWords(string $html): int {
+    $text = html_entity_decode(preg_replace('/<[^>]+>/', ' ', $html) ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY);
+    return $words === false ? 0 : count($words);
+}
+
+/**
+ * Estimated reading time in whole minutes (at least 1).
+ */
+function readingMinutes(string $html, string $lang): int {
+    return max(1, (int)ceil(countWords($html) / ($lang === 'fa' ? 180 : 200)));
+}
+
+/**
+ * Give every <h2> of an article body a stable id (an id already present in the
+ * markup is kept) and collect the headings for a table of contents.
+ *
+ * @return array{0:string,1:array<int,array{id:string,text:string}>} [html with ids, toc entries]
+ */
+function addHeadingAnchors(string $html): array {
+    $toc = [];
+    $n = 0;
+    $out = preg_replace_callback('#<h2(\s[^>]*)?>(.*?)</h2>#su', static function (array $m) use (&$toc, &$n): string {
+        $n++;
+        $attrs = $m[1] ?? '';
+        $text = trim(html_entity_decode(strip_tags($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if (preg_match('/\sid="([^"]+)"/', $attrs, $im)) {
+            $id = $im[1];
+        } else {
+            $id = 'section-' . $n;
+            $attrs .= ' id="' . $id . '"';
+        }
+        $toc[] = ['id' => $id, 'text' => $text];
+        return '<h2' . $attrs . '>' . $m[2] . '</h2>';
+    }, $html);
+    return [$out ?? $html, $toc];
+}
+
+/**
+ * Pick the articles to suggest under $current: first its hand-picked `related`
+ * slugs (a topical cluster, in the order given), then the rest of its `section`,
+ * then everything else — each group in registry order (newest first).
+ *
+ * @param array<string,array<string,mixed>> $articles
+ * @return array<int,string>
+ */
+function relatedArticleSlugs(array $articles, string $current, int $limit = 3): array {
+    if (!isset($articles[$current])) {
+        return [];
+    }
+    $cur = $articles[$current];
+    $picked = [];
+    foreach ((array)($cur['related'] ?? []) as $s) {
+        if ($s !== $current && isset($articles[$s]) && !in_array($s, $picked, true)) {
+            $picked[] = $s;
+        }
+    }
+    $sameSection = [];
+    $others = [];
+    foreach ($articles as $s => $a) {
+        if ($s === $current || in_array($s, $picked, true)) {
+            continue;
+        }
+        if (isset($cur['section'], $a['section']) && $cur['section'] === $a['section']) {
+            $sameSection[] = $s;
+        } else {
+            $others[] = $s;
+        }
+    }
+    return array_slice(array_merge($picked, $sameSection, $others), 0, $limit);
+}
+
+/**
  * Resolve the requested blog article slug, if any. Prefers the `slug` query
  * param (set by the .htaccess rewrite rules), but also parses it straight
  * out of the URL path as a fallback — same resilience reasoning as
@@ -261,4 +337,26 @@ function resolveBlogSlug(): ?string {
         return $m[1];
     }
     return null;
+}
+
+/**
+ * Blog registry for a language, loaded once per request (used by the page
+ * body, the footer link lists and the sitemap).
+ * @return array<string,array<string,mixed>>
+ */
+function blogMeta(string $lang): array {
+    static $cache = [];
+    $lang = $lang === 'en' ? 'en' : 'fa';
+    return $cache[$lang] ??= require __DIR__ . "/blog-meta.$lang.php";
+}
+
+/**
+ * Relative URL helpers so every page links within the same language without
+ * hard-coding the production host (keeps local/staging working too).
+ * @return array{home:string,blog:string,faq:string,feed:string}
+ */
+function langPaths(string $lang): array {
+    return $lang === 'en'
+        ? ['home' => '/en', 'blog' => '/en/blog', 'faq' => '/en/faq', 'feed' => '/en/feed']
+        : ['home' => '/', 'blog' => '/blog', 'faq' => '/faq', 'feed' => '/feed'];
 }

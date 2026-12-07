@@ -17,24 +17,31 @@ require_once __DIR__ . '/includes/config.php';
 /** @var array<string,array{title:string,description:string,excerpt:string,date:string}> $articles */
 $articles = require __DIR__ . '/includes/blog-meta.en.php';
 
-$today = date('Y-m-d');
+// Honest lastmod values only. Google ignores lastmod for a site once it has
+// seen it claim "changed today" on every URL, so nothing here is derived from
+// the current date or from file mtimes (a deploy touches every file).
+//  - Articles: their own 'modified' (or 'date') from the registry.
+//  - Blog index: the newest article date.
+//  - Home / FAQ: bump these two constants when their content really changes.
+const SITEMAP_HOME_LASTMOD = '2026-12-06';
+const SITEMAP_FAQ_LASTMOD  = '2026-12-06';
 
-// Newest article date drives the blog index lastmod.
 $lastmodOf = static fn(array $a): string => $a['modified'] ?? $a['date'];
 $dates = array_filter(array_map($lastmodOf, $articles));
-$blogLastmod = $dates ? max($dates) : $today;
+$blogLastmod = $dates ? max($dates) : SITEMAP_HOME_LASTMOD;
 
 /**
- * Each entry: [fa path, en path, lastmod, changefreq, priority]
+ * Each entry: [fa path, en path, lastmod]. (changefreq/priority are ignored
+ * by Google and Bing, so they are not emitted.)
  */
 $entries = [
-    ['/',     '/en',     $today,       'daily',   '1.0'],
-    ['/faq',  '/en/faq', '2026-08-19', 'monthly', '0.7'],
-    ['/blog', '/en/blog', $blogLastmod, 'weekly',  '0.8'],
+    ['/',     '/en',      SITEMAP_HOME_LASTMOD],
+    ['/faq',  '/en/faq',  SITEMAP_FAQ_LASTMOD],
+    ['/blog', '/en/blog', $blogLastmod],
 ];
 
 foreach ($articles as $slug => $a) {
-    $entries[] = ['/blog/' . $slug, '/en/blog/' . $slug, $lastmodOf($a), 'monthly', '0.6'];
+    $entries[] = ['/blog/' . $slug, '/en/blog/' . $slug, $lastmodOf($a)];
 }
 
 header('Content-Type: application/xml; charset=utf-8');
@@ -54,7 +61,7 @@ $alt = static function (XMLWriter $xml, string $hreflang, string $href): void {
     $xml->endElement();
 };
 
-foreach ($entries as [$faPath, $enPath, $lastmod, $changefreq, $priority]) {
+foreach ($entries as [$faPath, $enPath, $lastmod]) {
     $faUrl = APP_URL . $faPath;
     $enUrl = APP_URL . $enPath;
 
@@ -66,8 +73,6 @@ foreach ($entries as [$faPath, $enPath, $lastmod, $changefreq, $priority]) {
         $alt($xml, 'en', $enUrl);
         $alt($xml, 'x-default', $faUrl);
         $xml->writeElement('lastmod', $lastmod);
-        $xml->writeElement('changefreq', $changefreq);
-        $xml->writeElement('priority', $priority);
         $xml->endElement();
     }
 }
