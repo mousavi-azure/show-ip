@@ -159,6 +159,16 @@ function whoisLookup(string $input): array {
         $ianaQuery = substr((string)strrchr($query, '.'), 1);
     }
 
+    try {
+        return whoisPort43($query, $ianaQuery);
+    } catch (ToolError $e) {
+        // Many hosts block outgoing port 43. RDAP serves the same registry data over HTTPS.
+        return rdapLookup($query) ?? throw $e;
+    }
+}
+
+/** @return array{query:string,server:string,text:string} */
+function whoisPort43(string $query, string $ianaQuery): array {
     $root = whoisQuery('whois.iana.org', $ianaQuery);
     if (!preg_match('/^(?:refer|whois):\s*([a-z0-9.-]+)/mi', $root, $m)) {
         return ['query' => $query, 'server' => 'whois.iana.org', 'text' => trim($root)];
@@ -166,6 +176,84 @@ function whoisLookup(string $input): array {
     $server = strtolower($m[1]);
     $text = whoisQuery($server, $server === 'whois.arin.net' && str_contains($query, 'AS') ? 'a + ' . $query : $query);
     return ['query' => $query, 'server' => $server, 'text' => trim($text)];
+}
+
+/**
+ * RDAP fallback. rdap.org redirects to the authoritative registry. Some
+ * country registries (.ir among them) offer no RDAP, so this returns null.
+ *
+ * @return array{query:string,server:string,text:string}|null
+ */
+function rdapLookup(string $query): ?array {
+    if (!function_exists('curl_init')) {
+        return null;
+    }
+    $path = preg_match('/^AS(\d+)$/', $query, $m) ? 'autnum/' . $m[1]
+        : (filter_var($query, FILTER_VALIDATE_IP) ? 'ip/' . $query : 'domain/' . $query);
+    $ch = curl_init('https://rdap.org/' . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 4,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => ['Accept: application/rdap+json'],
+        CURLOPT_USERAGENT => 'whois-tool',
+    ]);
+    $body = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $host = (string)parse_url((string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL), PHP_URL_HOST);
+    curl_close($ch);
+    $data = is_string($body) && $status === 200 ? json_decode($body, true) : null;
+    if (!is_array($data)) {
+        return null;
+    }
+    $text = rdapText($data);
+    return $text === '' ? null : ['query' => $query, 'server' => $host, 'text' => $text];
+}
+
+/** Turns an RDAP answer into the familiar "Field: value" lines. */
+function rdapText(array $data): string {
+    $lines = [];
+    $add = static function (string $label, mixed $value) use (&$lines): void {
+        if (is_scalar($value) && (string)$value !== '') {
+            $lines[] = $label . ': ' . mb_substr((string)$value, 0, 300);
+        }
+    };
+    $add('Domain', $data['ldhName'] ?? null);
+    $add('Handle', $data['handle'] ?? null);
+    $add('Name', $data['name'] ?? null);
+    if (isset($data['startAddress'], $data['endAddress'])) {
+        $add('Range', $data['startAddress'] . ' - ' . $data['endAddress']);
+    }
+    $add('Type', $data['type'] ?? null);
+    $add('Country', $data['country'] ?? null);
+    foreach ((array)($data['status'] ?? []) as $s) {
+        $add('Status', $s);
+    }
+    foreach ((array)($data['events'] ?? []) as $e) {
+        $add(ucfirst((string)($e['eventAction'] ?? 'event')), $e['eventDate'] ?? null);
+    }
+    foreach ((array)($data['nameservers'] ?? []) as $ns) {
+        $add('Name server', $ns['ldhName'] ?? null);
+    }
+    $walk = static function (array $entities, int $depth) use (&$walk, $add): void {
+        foreach ($entities as $entity) {
+            $role = ucfirst(implode(', ', (array)($entity['roles'] ?? ['contact'])));
+            foreach ((array)($entity['vcardArray'][1] ?? []) as $field) {
+                if (in_array($field[0] ?? '', ['fn', 'email'], true)) {
+                    $add($role . ($field[0] === 'email' ? ' email' : ''), $field[3] ?? null);
+                }
+            }
+            if ($depth < 1) {
+                $walk((array)($entity['entities'] ?? []), $depth + 1);
+            }
+        }
+    };
+    $walk((array)($data['entities'] ?? []), 0);
+    return implode("\n", array_unique($lines));
 }
 
 const DNSBL_ZONES = [

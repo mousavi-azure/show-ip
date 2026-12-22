@@ -9,6 +9,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/), and this
 - New tools under `/tools` and `/en/tools`: IP lookup, router addresses, subnet calculator, blacklist check, port checker, ping test, WebRTC leak test, DNS lookup, WHOIS. Backend: `api.php`.
 - Light theme is the default, whatever the OS setting.
 - Homepage redesigned as a connection path (device, router, operator, internet).
+- WHOIS falls back to RDAP over HTTPS when port 43 is blocked.
+- Port test limited to 30 checks per visitor per day.
+- Cookie-free visit counter and a password-protected `/stats.php` page.
 - New CGNAT test (`/tools/cgnat-test` and in the router step); it runs in the browser.
 - New `/about` page; homepage tool cards; build scripts moved from `tools/` to `scripts/`.
 

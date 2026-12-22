@@ -7,6 +7,9 @@ declare(strict_types=1);
  * @var string $lang
  * @var array<string,string> $translations
  */
+require_once __DIR__ . '/../stats-lib.php';
+recordVisit();
+
 $_p = langPaths($lang);
 $_active = $navActive ?? '';
 $_alt = $altLangPath ?? ($lang === 'en' ? '/' : '/en');

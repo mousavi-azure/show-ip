@@ -30,6 +30,7 @@ if (($_GET['action'] ?? '') === 'ping') {
 $lang = ($_POST['lang'] ?? '') === 'en' ? 'en' : 'fa';
 $errors = [
     'method' => ['روش درخواست مجاز نیست.', 'Method not allowed.'],
+    'rate_day' => ['به سقف روزانه تست پورت رسیده‌اید؛ فردا دوباره امتحان کنید.', 'You have reached today\'s port test limit. Please try again tomorrow.'],
     'rate' => ['تعداد درخواست‌ها زیاد شد؛ کمی بعد دوباره امتحان کنید.', 'Too many requests. Please try again shortly.'],
     'bad_host' => ['یک دامنه یا آدرس IP معتبر وارد کنید.', 'Enter a valid domain or IP address.'],
     'not_resolved' => ['این دامنه به آدرس عمومی معتبری ترجمه نشد.', 'That name does not resolve to a public address.'],
@@ -132,6 +133,10 @@ try {
             $local = PHP_SAPI === 'cli-server' && $visitor === '127.0.0.1';
             if (!$local && !isPublicIp($visitor)) {
                 throw new ToolError('private_ip');
+            }
+            // IPs are often shared (VPN, CGNAT), so also cap how much of one address can be probed per day.
+            if (!visitorWithinLimit('port-day', $visitor, 30, 86400)) {
+                $fail('rate_day', 429);
             }
             reply(['ok' => true, 'result' => ['ip' => $visitor, 'port' => $port, 'open' => tcpPortOpen($visitor, $port)]]);
     }
