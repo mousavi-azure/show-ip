@@ -23,7 +23,8 @@ $articles = require __DIR__ . '/includes/blog-meta.en.php';
 //  - Articles: their own 'modified' (or 'date') from the registry.
 //  - Blog index: the newest article date.
 //  - Home / FAQ: bump these two constants when their content really changes.
-const SITEMAP_HOME_LASTMOD = '2026-12-06';
+const SITEMAP_HOME_LASTMOD = '2026-12-22';
+const SITEMAP_TOOLS_LASTMOD = '2026-12-22';
 const SITEMAP_FAQ_LASTMOD  = '2026-12-06';
 
 $lastmodOf = static fn(array $a): string => $a['modified'] ?? $a['date'];
@@ -38,7 +39,13 @@ $entries = [
     ['/',     '/en',      SITEMAP_HOME_LASTMOD],
     ['/faq',  '/en/faq',  SITEMAP_FAQ_LASTMOD],
     ['/blog', '/en/blog', $blogLastmod],
+    ['/about', '/en/about', SITEMAP_TOOLS_LASTMOD],
+    ['/tools', '/en/tools', SITEMAP_TOOLS_LASTMOD],
 ];
+
+foreach (array_keys(require __DIR__ . '/includes/tools-meta.php') as $slug) {
+    $entries[] = ['/tools/' . $slug, '/en/tools/' . $slug, SITEMAP_TOOLS_LASTMOD];
+}
 
 foreach ($articles as $slug => $a) {
     $entries[] = ['/blog/' . $slug, '/en/blog/' . $slug, $lastmodOf($a)];

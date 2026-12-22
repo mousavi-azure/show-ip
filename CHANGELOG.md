@@ -3,6 +3,15 @@
 All notable changes to this project are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## 2026-12-22
+
+- Security: `.env` is read from outside the web root; dot-files, docs and internals are blocked with `RewriteRule`; security headers are sent from PHP.
+- New tools under `/tools` and `/en/tools`: IP lookup, router addresses, subnet calculator, blacklist check, port checker, ping test, WebRTC leak test, DNS lookup, WHOIS. Backend: `api.php`.
+- Light theme is the default, whatever the OS setting.
+- Homepage redesigned as a connection path (device, router, operator, internet).
+- New CGNAT test (`/tools/cgnat-test` and in the router step); it runs in the browser.
+- New `/about` page; homepage tool cards; build scripts moved from `tools/` to `scripts/`.
+
 ## [Unreleased]
 
 ### Rebuild: Iran map, homepage, UI/UX and SEO fixes (2026-12-06)
@@ -17,7 +26,7 @@ Diagnosis and reasoning: see `SEO-AUDIT.md`.
 - A country-only API result no longer draws a pin at the country centroid; the map says the city is unknown.
 
 #### Added
-- **Self-hosted Iran map** (`assets/data/iran-map.json`, `assets/data/iran-cities.json`, `includes/data/iran-provinces.php`, `tools/build-iran-map.py`): 31 provinces (geoBoundaries ADM1, OpenStreetMap/ODbL, credited) and 156 cities; province highlight and zoom, city pin, precision-aware, GPS to province and nearest city, light/dark aware, touch friendly.
+- **Self-hosted Iran map** (`assets/data/iran-map.json`, `assets/data/iran-cities.json`, `includes/data/iran-provinces.php`, `scripts/build-iran-map.py`): 31 provinces (geoBoundaries ADM1, OpenStreetMap/ODbL, credited) and 156 cities; province highlight and zoom, city pin, precision-aware, GPS to province and nearest city, light/dark aware, touch friendly.
 - `includes/iran.php`: province/city matching, location precision, Persian operator directory (MCI, Irancell, RighTel, TCI, Shatel, hosting, education, ...), CIDR range calculator, inline SVG flag for Iran (Windows has no flag emoji), Persian currency names.
 - More from the ipdata response on the homepage: location precision, operator and connection type, network range, local time and live clock, bogon and blocklist checks, VPN/datacenter and time-zone-mismatch hints, CGNAT note for mobile users, private-IP hint linking to the router guide.
 - Shared `includes/partials/header.php` / `footer.php` / `theme-init.php`, used by home, blog, FAQ and 404; skip link, navigation, sitewide internal links to the main guides.

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Avoids pulling in a Composer dependency for something this small.
  */
 function loadEnvFile(string $path): void {
-    if (!is_readable($path)) {
+    if (!@is_readable($path)) { // @: open_basedir may forbid probing parent folders
         return;
     }
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
@@ -31,7 +31,30 @@ function loadEnvFile(string $path): void {
     }
 }
 
+/*
+ * Secrets live OUTSIDE the web root on the server, so no web server setting can
+ * ever expose them. First file to define a value wins.
+ *   DirectAdmin: /home/USER/domains/DOMAIN/.env  (next to public_html)
+ *            or: /home/USER/.env
+ * The last line is for local development only.
+ */
+loadEnvFile(dirname(__DIR__, 2) . '/.env');
+loadEnvFile(dirname(__DIR__, 4) . '/.env');
 loadEnvFile(dirname(__DIR__) . '/.env');
+
+/*
+ * Security headers are sent from PHP because the production server ignores the
+ * mod_headers block in .htaccess.
+ */
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(self), microphone=(), camera=()');
+    if ((($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+}
 
 define('APP_VERSION', '1.0.0');
 define('APP_NAME', getenv('APP_NAME') ?: 'Show-IP.ir');

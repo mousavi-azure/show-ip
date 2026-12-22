@@ -353,10 +353,10 @@ function blogMeta(string $lang): array {
 /**
  * Relative URL helpers so every page links within the same language without
  * hard-coding the production host (keeps local/staging working too).
- * @return array{home:string,blog:string,faq:string,feed:string}
+ * @return array{home:string,blog:string,faq:string,feed:string,tools:string,about:string}
  */
 function langPaths(string $lang): array {
     return $lang === 'en'
-        ? ['home' => '/en', 'blog' => '/en/blog', 'faq' => '/en/faq', 'feed' => '/en/feed']
-        : ['home' => '/', 'blog' => '/blog', 'faq' => '/faq', 'feed' => '/feed'];
+        ? ['home' => '/en', 'blog' => '/en/blog', 'faq' => '/en/faq', 'feed' => '/en/feed', 'tools' => '/en/tools', 'about' => '/en/about']
+        : ['home' => '/', 'blog' => '/blog', 'faq' => '/faq', 'feed' => '/feed', 'tools' => '/tools', 'about' => '/about'];
 }

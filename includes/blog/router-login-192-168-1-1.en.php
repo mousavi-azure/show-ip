@@ -6,6 +6,8 @@ return <<<'HTML'
 <h2>What is 192.168.1.1?</h2>
 <p><code>192.168.1.1</code> is a <a href="/en/blog/private-vs-public-ip">private IP address</a>. It only exists inside your home network, where it is typically assigned to the router &mdash; the <strong>default gateway</strong> that connects your devices to the internet. It is <em>not</em> your public IP: the one the internet sees is shown on the <a href="/en">Show-IP.ir home page</a>. Other routers simply use a different private address.</p>
 
+<p>For each brand's address, see the <a href="/en/tools/router-finder">router address finder</a>.</p>
+
 <h2>Find your router's address (default gateway)</h2>
 <p>The reliable way is to ask your own device rather than guess:</p>
 <ul>

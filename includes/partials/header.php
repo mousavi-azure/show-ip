@@ -12,7 +12,7 @@ $_active = $navActive ?? '';
 $_alt = $altLangPath ?? ($lang === 'en' ? '/' : '/en');
 $_nav = [
     ['home', $_p['home'], t('Nav IP', $translations), 'globe'],
-    ['tools', $_p['home'] . '#calculator', t('Nav Tools', $translations), 'calculator'],
+    ['tools', $_p['tools'], t('Nav Tools', $translations), 'calculator'],
     ['blog', $_p['blog'], t('Blog', $translations), 'book'],
     ['faq', $_p['faq'], t('Nav FAQ', $translations), 'help'],
 ];

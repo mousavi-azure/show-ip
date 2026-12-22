@@ -168,6 +168,8 @@
     const info = parseUA();
     const types = { mobile: T('Device Mobile'), tablet: T('Device Tablet'), desktop: T('Device Desktop') };
     set('browser', info.browser);
+    const nodeSub = document.querySelector('[data-node-device]');
+    if (nodeSub) nodeSub.textContent = `${info.os} · ${info.browser}`;
     set('os', info.os);
     set('type', types[info.type]);
     const dpr = window.devicePixelRatio ? ` ×${Math.round(window.devicePixelRatio * 100) / 100}` : '';
@@ -582,7 +584,50 @@
     });
   }
 
+  /* ---------- Connection path: each node opens its panel ---------- */
+  function initPath() {
+    const nodes = document.querySelectorAll('.node[data-node]');
+    nodes.forEach((node) => node.addEventListener('click', () => {
+      nodes.forEach((n) => {
+        const on = n === node;
+        n.classList.toggle('is-active', on);
+        n.setAttribute('aria-pressed', String(on));
+        $('panel-' + n.dataset.node)?.classList.toggle('is-active', on);
+      });
+    }));
+  }
+
+  /* ---------- CGNAT test: router WAN address vs. the address the site sees ---------- */
+  function ipv4ToInt(text) {
+    const parts = text.split('.');
+    if (parts.length !== 4 || !parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)) return null;
+    return parts.reduce((n, p) => n * 256 + Number(p), 0);
+  }
+
+  function cgnatVerdict(wanText, publicText) {
+    const L = (fa, en) => (LANG === 'en' ? en : fa);
+    const wan = ipv4ToInt(wanText);
+    if (wan === null) return ['warning', L('یک آدرس IPv4 معتبر وارد کنید.', 'Enter a valid IPv4 address.')];
+    const inRange = (base, bits) => Math.floor(wan / 2 ** (32 - bits)) === Math.floor(ipv4ToInt(base) / 2 ** (32 - bits));
+    if (inRange('100.64.0.0', 10)) return ['danger', L('بله، پشت CGNAT هستید: آدرس WAN در بازه مخصوص اپراتور است. پورت فورواردینگ از اینترنت کار نمی‌کند.', 'Yes, you are behind CGNAT: the WAN address is in the range reserved for operators. Port forwarding will not work from the internet.')];
+    if (inRange('10.0.0.0', 8) || inRange('172.16.0.0', 12) || inRange('192.168.0.0', 16)) return ['danger', L('آدرس WAN خصوصی است: پشت یک NAT دیگر هستید (CGNAT اپراتور، یا یک مودم دیگر قبل از این مودم).', 'The WAN address is private: you are behind another NAT (operator CGNAT, or a second modem in front of this one).')];
+    const seen = ipv4ToInt(publicText);
+    if (seen === null) return ['warning', L('سایت شما را با IPv6 می‌بیند، پس مقایسه با آدرس IPv4 ممکن نیست.', 'The site sees you over IPv6, so it cannot be compared with an IPv4 address.')];
+    if (wan === seen) return ['success', L('نه، پشت CGNAT نیستید: آدرس WAN همان آی‌پی عمومی شماست.', 'No CGNAT: the WAN address is your public IP.')];
+    return ['warning', L('آدرس WAN با آی‌پی عمومی فرق دارد. احتمالاً پشت NAT اپراتور هستید، مگر اینکه VPN روشن باشد.', 'The WAN address differs from your public IP. You are probably behind operator NAT, unless a VPN is on.')];
+  }
+
+  function initCgnat() {
+    document.querySelectorAll('.cgnat-check').forEach((form) => form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const [type, message] = cgnatVerdict(form.querySelector('input').value.trim(), form.dataset.public);
+      form.querySelector('.cgnat-result').innerHTML = renderAlert(type, message);
+    }));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    initPath();
+    initCgnat();
     initTheme();
     initCopy();
     initCalculator();

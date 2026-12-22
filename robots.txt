@@ -5,6 +5,7 @@ Allow: /
 Disallow: /ip$
 Disallow: /ip/
 Disallow: /ip_calculator.php
+Disallow: /api.php
 Disallow: /*?format=
 
 Sitemap: https://show-ip.ir/sitemap.xml

@@ -318,42 +318,14 @@ $iconKinds = ['mobile' => 'smartphone', 'fixed' => 'wifi', 'infra' => 'server', 
 <main class="container" id="main">
 
     <!-- ─────────────── HERO: the answer first ─────────────── -->
-    <section class="hero" aria-labelledby="heroTitle">
-        <h1 class="hero-title" id="heroTitle"><?= e(t('Hero Heading', $translations)) ?> <span class="grad"><?= e(t('IP Details Lookup', $translations)) ?></span></h1>
-        <p class="hero-lead"><?= e(t('Hero Lead', $translations)) ?></p>
-
-        <div class="ip-hero" aria-label="<?= e(t('IP Section Aria', $translations)) ?>">
-            <div class="ip-hero-icon"><?= $flag !== '' ? $flag : icon('network') ?></div>
-            <div class="ip-hero-main">
-                <div class="ip-hero-label">
-                    <?= e(t('Your public IP address', $translations)) ?>
-                    <span class="chip chip-soft"><?= e($ipVersion) ?></span>
-                </div>
-                <div class="ip-hero-value" id="ipValue" dir="ltr"><?= e($userIP) ?></div>
-            </div>
-            <button class="ip-copy-btn" id="copyIpBtn" type="button" data-ip="<?= e($userIP) ?>" title="<?= e(t('Copy', $translations)) ?>" aria-label="<?= e(t('Copy', $translations)) ?>">
-                <?= icon('copy') ?><span><?= e(t('Copy', $translations)) ?></span>
-            </button>
+    <section class="hero path-hero" aria-labelledby="heroTitle">
+        <h1 class="hero-title" id="heroTitle"><?= e(t('Hero Heading', $translations)) ?></h1>
+        <div class="path-ip" aria-label="<?= e(t('IP Section Aria', $translations)) ?>">
+            <span class="path-ip-label"><?= $flag !== '' ? $flag : icon('network') ?> <?= e(t('Your public IP address', $translations)) ?> <span class="chip chip-soft"><?= e($ipVersion) ?></span></span>
+            <span class="path-ip-value" id="ipValue" dir="ltr"><?= e($userIP) ?></span>
+            <button class="ip-copy-btn" id="copyIpBtn" type="button" data-ip="<?= e($userIP) ?>"><?= icon('copy') ?><span><?= e(t('Copy', $translations)) ?></span></button>
         </div>
-
-        <ul class="summary-chips" aria-label="<?= e(t('Location Information', $translations)) ?>">
-            <?php if ($countryNameDisplay !== ''): ?>
-            <li class="chip"><?= icon('flag') ?> <?= e($countryNameDisplay) ?></li>
-            <?php endif; ?>
-            <?php if ($placeDisplay !== ''): ?>
-            <li class="chip"><?= icon('pin') ?> <?= e($placeDisplay) ?></li>
-            <?php endif; ?>
-            <?php if ($operatorName !== ''): ?>
-            <li class="chip"><?= icon('building') ?> <?= e($operatorName) ?></li>
-            <?php endif; ?>
-            <?php if ($kind !== ''): ?>
-            <li class="chip"><?= icon($iconKinds[$kind] ?? 'network') ?> <?= e(t('Kind ' . $kind, $translations)) ?></li>
-            <?php endif; ?>
-            <?php if ($state === 'full'): ?>
-            <li class="chip <?= $isClean ? 'chip-ok' : 'chip-bad' ?>"><?= $isClean ? icon('check') : icon('alert') ?> <?= e($isClean ? t('Summary Secure', $translations) : t('Summary Flagged', $translations)) ?></li>
-            <?php endif; ?>
-        </ul>
-
+        <p class="hero-lead"><?= e(t('Hero Lead', $translations)) ?></p>
         <?php if ($state === 'offline'): ?>
             <p class="lookup-note"><?= icon('info') ?> <?= e($isBot ? t('Lookup Note Bot', $translations) : t('Lookup Note Offline', $translations)) ?></p>
         <?php elseif ($state === 'none'): ?>
@@ -362,105 +334,73 @@ $iconKinds = ['mobile' => 'smartphone', 'fixed' => 'wifi', 'infra' => 'server', 
         <?php if (IPDATA_API_KEYS === [] && !$isBot): ?>
             <p class="lookup-note"><?= icon('info') ?> <strong><?= e(t('Note', $translations)) ?>:</strong> <?= sprintf(e(t('Env Key Missing Note', $translations)), '<code>.env</code>') ?></p>
         <?php endif; ?>
-
-        <nav class="quick-links" aria-label="<?= e(t('Footer Guides', $translations)) ?>">
-            <a href="<?= e($paths['blog'] . '/router-login-192-168-1-1') ?>"><?= icon('router') ?> <?= e($lang === 'fa' ? 'ورود به مودم (192.168.1.1)' : 'Router login (192.168.1.1)') ?></a>
-            <a href="<?= e($paths['blog'] . '/get-static-ip-iran') ?>"><?= icon('network') ?> <?= e($lang === 'fa' ? 'آی‌پی ثابت ایران' : 'Static IP in Iran') ?></a>
-            <a href="<?= e($paths['blog'] . '/how-to-change-your-ip-address') ?>"><?= icon('refresh') ?> <?= e($lang === 'fa' ? 'تغییر آی‌پی' : 'Change your IP') ?></a>
-            <a href="<?= e($paths['blog'] . '/check-vpn-ip-dns-webrtc-leak') ?>"><?= icon('shield') ?> <?= e($lang === 'fa' ? 'تست نشت VPN' : 'VPN leak test') ?></a>
-        </nav>
     </section>
 
-    <!-- ─────────────── INSIGHTS ─────────────── -->
-    <section class="insights card" id="insights" aria-labelledby="insightsTitle">
-        <h2 class="card-head" id="insightsTitle"><span class="card-head-icon"><?= icon('lightbulb') ?></span><?= e(t('Insights Title', $translations)) ?></h2>
-        <ul class="insight-list" id="insightList">
-            <?php foreach ($insights as [$ic, $text, $href, $linkLabel]): ?>
-            <li>
-                <span class="insight-icon"><?= icon($ic) ?></span>
-                <span><?= e($text) ?> <a href="<?= e($href) ?>"><?= e($linkLabel) ?></a></span>
-            </li>
-            <?php endforeach; ?>
-        </ul>
-    </section>
+    <!-- ─────────────── CONNECTION PATH ─────────────── -->
+    <?php
+    $L = static fn(string $fa, string $en): string => $lang === 'en' ? $en : $fa;
+    $isMobileNet = $kind === 'mobile';
+    $hidden = ($th['is_datacenter'] ?? false) === true || ($th['is_proxy'] ?? false) === true || ($th['is_tor'] ?? false) === true;
+    // Never claim "no VPN" unless the security data was really fetched.
+    $netStatus = $state !== 'full' ? $L('امنیت بررسی نشد', 'Security not checked')
+        : ($hidden ? $L('VPN / دیتاسنتر دیده شد', 'VPN / datacenter seen')
+        : ($isClean ? $L('بدون VPN ✓', 'No VPN ✓') : $L('نیاز به بررسی', 'Needs a look')));
+    $nodes = [
+        'device' => ['laptop', $L('دستگاه شما', 'Your device'), $L('مرورگر و سیستم', 'Browser and system')],
+        'modem' => $isMobileNet
+            ? ['sim', $L('شبکه موبایل', 'Mobile network'), 'CGNAT']
+            : ['router', $L('مودم', 'Router'), $L('معمولاً ', 'Usually ') . '192.168.1.1'],
+        'isp' => ['building', $operatorName !== '' ? $operatorName : $L('اپراتور', 'Provider'), $placeDisplay !== '' ? $placeDisplay : $countryNameDisplay],
+        'web' => ['globe', $L('اینترنت', 'Internet'), $netStatus],
+    ];
+    ?>
+    <nav class="journey" aria-label="<?= e($L('مسیر اتصال شما', 'Your connection path')) ?>">
+        <?php $n = 0; foreach ($nodes as $key => [$ic, $name, $sub]): ?>
+        <?php if ($n++ > 0): ?><span class="journey-link" aria-hidden="true"></span><?php endif; ?>
+        <button type="button" class="node node-<?= e($key) ?><?= $key === 'isp' ? ' is-active' : '' ?>" data-node="<?= e($key) ?>" aria-controls="panel-<?= e($key) ?>" aria-pressed="<?= $key === 'isp' ? 'true' : 'false' ?>">
+            <span class="node-orb"><?= icon($ic) ?></span>
+            <span class="node-text"><span class="node-name"><?= e($name) ?></span><span class="node-sub" dir="auto"<?= $key === 'device' ? ' data-node-device' : '' ?>><?= e($sub) ?></span></span>
+        </button>
+        <?php endforeach; ?>
+    </nav>
 
-    <!-- ─────────────── DETAILS: location + map ─────────────── -->
-    <div class="grid grid-map" id="details">
-
-        <section class="card" aria-labelledby="locTitle">
-            <h2 class="card-head" id="locTitle"><span class="card-head-icon"><?= icon('pin') ?></span><?= e(t('Location Information', $translations)) ?></h2>
-            <dl class="kv">
-                <div><dt><?= icon('flag') ?><?= e(t('Country', $translations)) ?></dt>
-                    <dd><?= $countryNameDisplay !== '' ? e($countryNameDisplay) : e(t('N/A', $translations)) ?> <?php if ($cc !== ''): ?><span class="code-chip"><?= e($cc) ?></span><?php endif; ?></dd></div>
-                <div><dt><?= icon('compass') ?><?= e(t('Continent', $translations)) ?></dt>
-                    <dd><?= e($continentNameDisplay !== '' ? $continentNameDisplay : t('N/A', $translations)) ?></dd></div>
-                <div><dt><?= icon('map') ?><?= e(t('Region', $translations)) ?></dt>
-                    <dd><?= e($regionDisplay !== '' ? $regionDisplay : t('N/A', $translations)) ?></dd></div>
-                <div><dt><?= icon('building') ?><?= e(t('City', $translations)) ?></dt>
-                    <dd><?= e($cityDisplay !== '' ? $cityDisplay : t('N/A', $translations)) ?></dd></div>
-                <div><dt><?= icon('mail') ?><?= e(t('Postal Code', $translations)) ?></dt>
-                    <dd><?= e((string)($ipData['postal'] ?? '') !== '' ? (string)$ipData['postal'] : t('N/A', $translations)) ?></dd></div>
-                <div><dt><?= icon('crosshair') ?><?= e(t('Coordinates', $translations)) ?></dt>
-                    <dd><?= e($coordsMeaningful ? "$lat, $lng" : t('N/A', $translations)) ?></dd></div>
-                <div><dt><?= icon('target') ?><?= e(t('Location Precision', $translations)) ?></dt>
-                    <dd><span class="chip chip-soft prec-<?= e($precision) ?>"><?= e(t('Precision ' . ucfirst($precision), $translations)) ?></span></dd></div>
-                <div><dt><?= icon('phone') ?><?= e(t('Calling Code', $translations)) ?></dt>
-                    <dd><?= !empty($ipData['calling_code']) ? '+' . e((string)$ipData['calling_code']) : '—' ?></dd></div>
-                <?php if ($languages !== []): ?>
-                <div><dt><?= icon('languages') ?><?= e(t('Language', $translations)) ?></dt>
-                    <dd><?= e(implode('، ', $languages)) ?></dd></div>
-                <?php endif; ?>
-                <?php if (!empty($ipData['currency']['name'])): ?>
-                <div><dt><?= icon('coins') ?><?= e(t('Currency', $translations)) ?></dt>
-                    <dd><?= e($lang === 'fa' ? currencyNameFa((string)($ipData['currency']['code'] ?? ''), (string)$ipData['currency']['name']) : (string)$ipData['currency']['name']) ?> <span class="code-chip"><?= e((string)($ipData['currency']['code'] ?? '')) ?></span> <?= e((string)($ipData['currency']['native'] ?? '')) ?></dd></div>
-                <?php endif; ?>
-                <?php if (($ipData['is_eu'] ?? false) === true): ?>
-                <div><dt><?= icon('flag') ?><?= e(t('EU Member', $translations)) ?></dt><dd><?= e(t('Yes', $translations)) ?></dd></div>
-                <?php endif; ?>
+    <div class="path-detail" id="details">
+        <div class="path-panels">
+            <div class="node-panel" id="panel-device">
+        <section class="card" aria-labelledby="devTitle">
+            <h2 class="card-head" id="devTitle"><span class="card-head-icon"><?= icon('laptop') ?></span><?= e(t('Device Card Title', $translations)) ?></h2>
+            <dl class="kv" id="deviceList">
+                <div><dt><?= icon('globe') ?><?= e(t('Browser', $translations)) ?></dt><dd data-dev="browser">—</dd></div>
+                <div><dt><?= icon('laptop') ?><?= e(t('Operating System', $translations)) ?></dt><dd data-dev="os">—</dd></div>
+                <div><dt><?= icon('smartphone') ?><?= e(t('Device Type', $translations)) ?></dt><dd data-dev="type">—</dd></div>
+                <div><dt><?= icon('crosshair') ?><?= e(t('Screen Size', $translations)) ?></dt><dd data-dev="screen" class="mono">—</dd></div>
+                <div><dt><?= icon('languages') ?><?= e(t('Browser Language', $translations)) ?></dt><dd data-dev="lang" class="mono">—</dd></div>
+                <div><dt><?= icon('clock') ?><?= e(t('Browser Time Zone', $translations)) ?></dt>
+                    <dd class="stack"><span data-dev="tz" class="mono">—</span><small data-dev="tzmatch"></small></dd></div>
+                <div><dt><?= icon('wifi') ?><?= e(t('Network Quality', $translations)) ?></dt><dd data-dev="net" class="mono">—</dd></div>
+                <div><dt><?= icon('lock') ?><?= e(t('Cookies', $translations)) ?></dt><dd data-dev="cookies">—</dd></div>
             </dl>
+            <p class="card-foot"><?= icon('info') ?> <?= e(t('Device Note', $translations)) ?></p>
         </section>
-
-        <section class="card map-card" id="map" aria-labelledby="mapTitle">
-            <h2 class="card-head" id="mapTitle"><span class="card-head-icon"><?= icon('map') ?></span><?= e(t('Map Title', $translations)) ?>
-                <button type="button" class="map-toggle" id="mapToggle" hidden></button></h2>
-            <div class="map-body">
-                <div class="map-frame map-<?= e($mapMode) ?>" id="mapWidget" role="img"
-                     aria-label="<?= e(t($mapMode === 'iran' ? 'Map Aria Iran' : 'Map Aria World', $translations)) ?>">
-                    <div class="map-skeleton" aria-hidden="true"><?= icon('pin') ?></div>
-                    <noscript><p class="map-unavailable"><?= e(t('Map Unavailable', $translations)) ?> — <?= e($placeDisplay !== '' ? $placeDisplay : $countryNameDisplay) ?></p></noscript>
-                </div>
-                <div class="map-legend">
-                    <?php if ($coordsMeaningful): ?>
-                    <span class="map-legend-item"><span class="map-legend-swatch ip"></span> <?= e($isOffline ? t('Approximate country location', $translations) : t('IP-based location', $translations)) ?></span>
-                    <?php endif; ?>
-                    <?php if ($mapMode === 'iran' && $provKey !== null): ?>
-                    <span class="map-legend-item"><span class="map-legend-swatch prov"></span> <?= e(t('Legend Province', $translations)) ?></span>
-                    <?php endif; ?>
-                    <span class="map-legend-item" id="gpsLegend" hidden><span class="map-legend-swatch gps"></span> <?= e(t('Your precise location', $translations)) ?></span>
-                </div>
-                <div class="map-actions">
-                    <button type="button" class="btn btn-primary" id="geoBtn"><?= icon('crosshair-gps') ?> <?= e(t('Use my precise location', $translations)) ?></button>
-                    <?php if ($osmLink !== null): ?>
-                    <a class="btn" href="<?= e($osmLink) ?>" target="_blank" rel="noopener"><?= icon('external') ?> OpenStreetMap</a>
-                    <?php endif; ?>
-                    <?php if ($gmapsLink !== null): ?>
-                    <a class="btn" href="<?= e($gmapsLink) ?>" target="_blank" rel="noopener"><?= icon('external') ?> Google Maps</a>
-                    <?php endif; ?>
-                </div>
-                <p class="geo-status" id="geoStatus" role="status" aria-live="polite" hidden></p>
-                <p class="map-note"><?= icon('info') ?>
-                    <?= e($mapMode === 'iran'
-                        ? t('Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere.', $translations)
-                        : t('Map tiles are loaded from OpenStreetMap. Precise location uses your browser only and is never sent anywhere.', $translations)) ?>
-                    <?php if ($mapMode === 'iran'): ?><span class="map-credit"> · <?= e(t('Map Credit Iran', $translations)) ?></span><?php endif; ?>
-                </p>
             </div>
-        </section>
-    </div>
-
-    <!-- ─────────────── DETAILS: network, security, device ─────────────── -->
-    <div class="grid grid-3">
-
+            <div class="node-panel" id="panel-modem">
+                <section class="card" aria-labelledby="modemTitle">
+                    <h2 class="card-head" id="modemTitle"><span class="card-head-icon"><?= icon($nodes['modem'][0]) ?></span><?= e($nodes['modem'][1]) ?></h2>
+                    <div class="card-pad">
+                        <?php if ($isMobileNet): ?>
+                        <p><?= e($L('در اینترنت موبایل، اپراتور معمولاً یک آی‌پی عمومی را بین چند مشترک تقسیم می‌کند (CGNAT). برای همین پورت فورواردینگ کار نمی‌کند و ممکن است شهر اشتباه نمایش داده شود.', 'On mobile internet the operator usually shares one public IP between many subscribers (CGNAT), so port forwarding does not work and the city may be wrong.')) ?></p>
+                        <?php else: ?>
+                        <p><?= e($L('دستگاه‌های خانه شما آدرس خصوصی دارند و مودم آن‌ها را با یک آی‌پی عمومی به اینترنت می‌برد. صفحه تنظیمات مودم معمولاً روی 192.168.1.1 یا 192.168.0.1 است.', 'Devices at home have private addresses, and the router takes them online through one public IP. Its settings page is usually at 192.168.1.1 or 192.168.0.1.')) ?></p>
+                        <?php endif; ?>
+                        <?php include __DIR__ . '/includes/partials/cgnat-check.php'; ?>
+                        <div class="panel-links">
+                            <a class="btn btn-primary" href="<?= e($paths['tools'] . '/router-finder') ?>"><?= icon('router') ?> <?= e($L('آدرس ورود به مودم', 'Router login address')) ?></a>
+                            <a class="btn" href="<?= e($paths['blog'] . ($isMobileNet ? '/what-is-cgnat' : '/private-vs-public-ip')) ?>"><?= icon('book') ?> <?= e($isMobileNet ? $L('CGNAT چیست؟', 'What is CGNAT?') : $L('آی‌پی خصوصی و عمومی', 'Private vs public IP')) ?></a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="node-panel is-active" id="panel-isp">
         <section class="card" aria-labelledby="netTitle">
             <h2 class="card-head" id="netTitle"><span class="card-head-icon"><?= icon('network') ?></span><?= e(t('Network Information', $translations)) ?></h2>
             <dl class="kv">
@@ -500,7 +440,40 @@ $iconKinds = ['mobile' => 'smartphone', 'fixed' => 'wifi', 'infra' => 'server', 
                 <?php endif; ?>
             </dl>
         </section>
-
+            </div>
+            <div class="node-panel" id="panel-web">
+        <section class="card" aria-labelledby="locTitle">
+            <h2 class="card-head" id="locTitle"><span class="card-head-icon"><?= icon('pin') ?></span><?= e(t('Location Information', $translations)) ?></h2>
+            <dl class="kv">
+                <div><dt><?= icon('flag') ?><?= e(t('Country', $translations)) ?></dt>
+                    <dd><?= $countryNameDisplay !== '' ? e($countryNameDisplay) : e(t('N/A', $translations)) ?> <?php if ($cc !== ''): ?><span class="code-chip"><?= e($cc) ?></span><?php endif; ?></dd></div>
+                <div><dt><?= icon('compass') ?><?= e(t('Continent', $translations)) ?></dt>
+                    <dd><?= e($continentNameDisplay !== '' ? $continentNameDisplay : t('N/A', $translations)) ?></dd></div>
+                <div><dt><?= icon('map') ?><?= e(t('Region', $translations)) ?></dt>
+                    <dd><?= e($regionDisplay !== '' ? $regionDisplay : t('N/A', $translations)) ?></dd></div>
+                <div><dt><?= icon('building') ?><?= e(t('City', $translations)) ?></dt>
+                    <dd><?= e($cityDisplay !== '' ? $cityDisplay : t('N/A', $translations)) ?></dd></div>
+                <div><dt><?= icon('mail') ?><?= e(t('Postal Code', $translations)) ?></dt>
+                    <dd><?= e((string)($ipData['postal'] ?? '') !== '' ? (string)$ipData['postal'] : t('N/A', $translations)) ?></dd></div>
+                <div><dt><?= icon('crosshair') ?><?= e(t('Coordinates', $translations)) ?></dt>
+                    <dd><?= e($coordsMeaningful ? "$lat, $lng" : t('N/A', $translations)) ?></dd></div>
+                <div><dt><?= icon('target') ?><?= e(t('Location Precision', $translations)) ?></dt>
+                    <dd><span class="chip chip-soft prec-<?= e($precision) ?>"><?= e(t('Precision ' . ucfirst($precision), $translations)) ?></span></dd></div>
+                <div><dt><?= icon('phone') ?><?= e(t('Calling Code', $translations)) ?></dt>
+                    <dd><?= !empty($ipData['calling_code']) ? '+' . e((string)$ipData['calling_code']) : '—' ?></dd></div>
+                <?php if ($languages !== []): ?>
+                <div><dt><?= icon('languages') ?><?= e(t('Language', $translations)) ?></dt>
+                    <dd><?= e(implode('، ', $languages)) ?></dd></div>
+                <?php endif; ?>
+                <?php if (!empty($ipData['currency']['name'])): ?>
+                <div><dt><?= icon('coins') ?><?= e(t('Currency', $translations)) ?></dt>
+                    <dd><?= e($lang === 'fa' ? currencyNameFa((string)($ipData['currency']['code'] ?? ''), (string)$ipData['currency']['name']) : (string)$ipData['currency']['name']) ?> <span class="code-chip"><?= e((string)($ipData['currency']['code'] ?? '')) ?></span> <?= e((string)($ipData['currency']['native'] ?? '')) ?></dd></div>
+                <?php endif; ?>
+                <?php if (($ipData['is_eu'] ?? false) === true): ?>
+                <div><dt><?= icon('flag') ?><?= e(t('EU Member', $translations)) ?></dt><dd><?= e(t('Yes', $translations)) ?></dd></div>
+                <?php endif; ?>
+            </dl>
+        </section>
         <section class="card" aria-labelledby="secTitle">
             <h2 class="card-head" id="secTitle"><span class="card-head-icon"><?= icon('shield') ?></span><?= e(t('Threat Information', $translations)) ?></h2>
             <div class="card-pad">
@@ -545,45 +518,77 @@ $iconKinds = ['mobile' => 'smartphone', 'fixed' => 'wifi', 'infra' => 'server', 
                 <?php endif; ?>
             </div>
         </section>
-
-        <section class="card" aria-labelledby="devTitle">
-            <h2 class="card-head" id="devTitle"><span class="card-head-icon"><?= icon('laptop') ?></span><?= e(t('Device Card Title', $translations)) ?></h2>
-            <dl class="kv" id="deviceList">
-                <div><dt><?= icon('globe') ?><?= e(t('Browser', $translations)) ?></dt><dd data-dev="browser">—</dd></div>
-                <div><dt><?= icon('laptop') ?><?= e(t('Operating System', $translations)) ?></dt><dd data-dev="os">—</dd></div>
-                <div><dt><?= icon('smartphone') ?><?= e(t('Device Type', $translations)) ?></dt><dd data-dev="type">—</dd></div>
-                <div><dt><?= icon('crosshair') ?><?= e(t('Screen Size', $translations)) ?></dt><dd data-dev="screen" class="mono">—</dd></div>
-                <div><dt><?= icon('languages') ?><?= e(t('Browser Language', $translations)) ?></dt><dd data-dev="lang" class="mono">—</dd></div>
-                <div><dt><?= icon('clock') ?><?= e(t('Browser Time Zone', $translations)) ?></dt>
-                    <dd class="stack"><span data-dev="tz" class="mono">—</span><small data-dev="tzmatch"></small></dd></div>
-                <div><dt><?= icon('wifi') ?><?= e(t('Network Quality', $translations)) ?></dt><dd data-dev="net" class="mono">—</dd></div>
-                <div><dt><?= icon('lock') ?><?= e(t('Cookies', $translations)) ?></dt><dd data-dev="cookies">—</dd></div>
-            </dl>
-            <p class="card-foot"><?= icon('info') ?> <?= e(t('Device Note', $translations)) ?></p>
+            </div>
+        </div>
+        <div class="path-map">
+        <section class="card map-card" id="map" aria-labelledby="mapTitle">
+            <h2 class="card-head" id="mapTitle"><span class="card-head-icon"><?= icon('map') ?></span><?= e(t('Map Title', $translations)) ?>
+                <button type="button" class="map-toggle" id="mapToggle" hidden></button></h2>
+            <div class="map-body">
+                <div class="map-frame map-<?= e($mapMode) ?>" id="mapWidget" role="img"
+                     aria-label="<?= e(t($mapMode === 'iran' ? 'Map Aria Iran' : 'Map Aria World', $translations)) ?>">
+                    <div class="map-skeleton" aria-hidden="true"><?= icon('pin') ?></div>
+                    <noscript><p class="map-unavailable"><?= e(t('Map Unavailable', $translations)) ?> — <?= e($placeDisplay !== '' ? $placeDisplay : $countryNameDisplay) ?></p></noscript>
+                </div>
+                <div class="map-legend">
+                    <?php if ($coordsMeaningful): ?>
+                    <span class="map-legend-item"><span class="map-legend-swatch ip"></span> <?= e($isOffline ? t('Approximate country location', $translations) : t('IP-based location', $translations)) ?></span>
+                    <?php endif; ?>
+                    <?php if ($mapMode === 'iran' && $provKey !== null): ?>
+                    <span class="map-legend-item"><span class="map-legend-swatch prov"></span> <?= e(t('Legend Province', $translations)) ?></span>
+                    <?php endif; ?>
+                    <span class="map-legend-item" id="gpsLegend" hidden><span class="map-legend-swatch gps"></span> <?= e(t('Your precise location', $translations)) ?></span>
+                </div>
+                <div class="map-actions">
+                    <button type="button" class="btn btn-primary" id="geoBtn"><?= icon('crosshair-gps') ?> <?= e(t('Use my precise location', $translations)) ?></button>
+                    <?php if ($osmLink !== null): ?>
+                    <a class="btn" href="<?= e($osmLink) ?>" target="_blank" rel="noopener"><?= icon('external') ?> OpenStreetMap</a>
+                    <?php endif; ?>
+                    <?php if ($gmapsLink !== null): ?>
+                    <a class="btn" href="<?= e($gmapsLink) ?>" target="_blank" rel="noopener"><?= icon('external') ?> Google Maps</a>
+                    <?php endif; ?>
+                </div>
+                <p class="geo-status" id="geoStatus" role="status" aria-live="polite" hidden></p>
+                <p class="map-note"><?= icon('info') ?>
+                    <?= e($mapMode === 'iran'
+                        ? t('Map is self-hosted; nothing is loaded from external map servers. Precise location uses your browser only and is never sent anywhere.', $translations)
+                        : t('Map tiles are loaded from OpenStreetMap. Precise location uses your browser only and is never sent anywhere.', $translations)) ?>
+                    <?php if ($mapMode === 'iran'): ?><span class="map-credit"> · <?= e(t('Map Credit Iran', $translations)) ?></span><?php endif; ?>
+                </p>
+            </div>
         </section>
+        </div>
     </div>
 
-    <!-- ─────────────── CALCULATOR ─────────────── -->
-    <section class="card tool-card" id="calculator" aria-labelledby="calcTitle">
-        <h2 class="card-head" id="calcTitle"><span class="card-head-icon"><?= icon('calculator') ?></span><?= e(t('Network Calculator', $translations)) ?></h2>
-        <div class="card-pad">
-            <form id="ipCalcForm" novalidate>
-                <div class="form-row">
-                    <div>
-                        <label for="ipAddress" class="form-label"><?= e(t('IP Address', $translations)) ?></label>
-                        <input type="text" class="form-control" id="ipAddress" dir="ltr" placeholder="<?= e(t('IP Placeholder', $translations)) ?>" autocomplete="off" inputmode="decimal">
-                    </div>
-                    <div>
-                        <label for="subnet" class="form-label"><?= e(t('Subnet Mask or CIDR', $translations)) ?></label>
-                        <input type="text" class="form-control" id="subnet" dir="ltr" placeholder="<?= e(t('Subnet Placeholder', $translations)) ?>" autocomplete="off">
-                    </div>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary btn-lg"><?= icon('zap') ?> <?= e(t('Calculate', $translations)) ?></button>
-                </div>
-            </form>
-            <div id="ipCalcResult" class="calc-result" aria-live="polite"></div>
+    <!-- ─────────────── INSIGHTS ─────────────── -->
+    <section class="insights card" id="insights" aria-labelledby="insightsTitle">
+        <h2 class="card-head" id="insightsTitle"><span class="card-head-icon"><?= icon('lightbulb') ?></span><?= e(t('Insights Title', $translations)) ?></h2>
+        <ul class="insight-list" id="insightList">
+            <?php foreach ($insights as [$ic, $text, $href, $linkLabel]): ?>
+            <li>
+                <span class="insight-icon"><?= icon($ic) ?></span>
+                <span><?= e($text) ?> <a href="<?= e($href) ?>"><?= e($linkLabel) ?></a></span>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+
+    <!-- ─────────────── TOOLS ─────────────── -->
+    <section class="home-tools" id="calculator" aria-labelledby="toolsTitle">
+        <div class="section-head-row">
+            <h2 id="toolsTitle"><?= $lang === 'en' ? 'Network tools' : 'ابزارهای شبکه' ?></h2>
+            <a href="<?= e($paths['tools']) ?>"><?= $lang === 'en' ? 'All tools' : 'همه ابزارها' ?></a>
         </div>
+        <?php include __DIR__ . '/includes/partials/tool-cards.php'; ?>
+    </section>
+
+    <section aria-label="<?= e(t('Footer Guides', $translations)) ?>">
+        <nav class="quick-links" aria-label="<?= e(t('Footer Guides', $translations)) ?>">
+            <a href="<?= e($paths['blog'] . '/router-login-192-168-1-1') ?>"><?= icon('router') ?> <?= e($lang === 'fa' ? 'ورود به مودم (192.168.1.1)' : 'Router login (192.168.1.1)') ?></a>
+            <a href="<?= e($paths['blog'] . '/get-static-ip-iran') ?>"><?= icon('network') ?> <?= e($lang === 'fa' ? 'آی‌پی ثابت ایران' : 'Static IP in Iran') ?></a>
+            <a href="<?= e($paths['blog'] . '/how-to-change-your-ip-address') ?>"><?= icon('refresh') ?> <?= e($lang === 'fa' ? 'تغییر آی‌پی' : 'Change your IP') ?></a>
+            <a href="<?= e($paths['blog'] . '/check-vpn-ip-dns-webrtc-leak') ?>"><?= icon('shield') ?> <?= e($lang === 'fa' ? 'تست نشت VPN' : 'VPN leak test') ?></a>
+        </nav>
     </section>
 
     <!-- ─────────────── CLI / TERMINAL ─────────────── -->

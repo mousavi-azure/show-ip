@@ -47,7 +47,7 @@ Ten long articles were added in four days, bilingual (so 20 URLs), on top of ~15
 ## 3. What I changed
 
 **New map (the main product change)**
-- Iran: 31 province outlines (geoBoundaries ADM1, derived from OpenStreetMap, ODbL, credited on the page) and 156 cities, drawn client-side as one SVG. Files: `assets/data/iran-map.json`, `assets/data/iran-cities.json`; rebuild with `tools/build-iran-map.py`.
+- Iran: 31 province outlines (geoBoundaries ADM1, derived from OpenStreetMap, ODbL, credited on the page) and 156 cities, drawn client-side as one SVG. Files: `assets/data/iran-map.json`, `assets/data/iran-cities.json`; rebuild with `scripts/build-iran-map.py`.
 - Highlights and zooms to the visitor's province, pins the city when the lookup is city-precise, and shows **no pin** when the API only knows the country (ipdata returns the country centroid at 32,53 for many Iranian IPs; showing a pin there is a lie). The page says so in plain words.
 - "Use my precise location" maps GPS to province and nearest city, fully offline.
 - Outside Iran: Leaflet + OSM, lazy-loaded, with a text/button fallback.

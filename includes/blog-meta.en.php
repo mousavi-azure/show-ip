@@ -25,7 +25,7 @@ return [
         'related' => ['private-vs-public-ip', 'what-is-port-forwarding', 'find-ip-address-windows'],
     ],
     'can-ip-reveal-your-location' => [
-        'title' => 'Can Someone Find Your Exact Location From Your IP Address?',
+        'title' => 'Can Someone Find Your Exact Location From Your IP? No',
         'description' => 'What an IP address really reveals (country, ISP, rough city), what it cannot (your address or name), the real risks, common myths and how to protect yourself.',
         'excerpt' => 'Short answer: no, not your exact location. Here is what your IP gives away and what it does not.',
         'date' => '2026-10-19',
@@ -163,7 +163,7 @@ return [
         'section' => 'Networking & Gaming',
     ],
     'check-ip-blacklist' => [
-        'title' => 'How to Check if Your IP Is Blacklisted (and Fix It)',
+        'title' => 'Is My IP Blacklisted? How to Check and Fix It',
         'description' => 'If sites will not load, your email lands in spam, or you keep seeing CAPTCHAs, your IP address may be blacklisted. How to check IP reputation and get off blocklists.',
         'excerpt' => 'Why some sites block your IP address, and how to tell whether the problem is really your IP.',
         'date' => '2026-09-03',

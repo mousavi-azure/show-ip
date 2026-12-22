@@ -25,9 +25,11 @@ $_popular = ['router-login-192-168-1-1', 'whats-my-ip-iran', 'get-static-ip-iran
                 <h2><?= e(t('Footer Tools', $translations)) ?></h2>
                 <ul>
                     <li><a href="<?= e($_p['home']) ?>"><?= e(t('Show My IP Nav', $translations)) ?></a></li>
-                    <li><a href="<?= e($_p['home']) ?>#calculator"><?= e(t('Network Calculator', $translations)) ?></a></li>
-                    <li><a href="<?= e($_p['home']) ?>#cli"><?= e(t('CLI Heading', $translations)) ?></a></li>
+                    <?php foreach (require __DIR__ . '/../tools-meta.php' as $_slug => $_tool): ?>
+                    <li><a href="<?= e($_p['tools'] . '/' . $_slug) ?>"><?= e($_tool['name'][$lang === 'en' ? 1 : 0]) ?></a></li>
+                    <?php endforeach; ?>
                     <li><a href="<?= e($_p['faq']) ?>"><?= e(t('Frequently Asked Questions', $translations)) ?></a></li>
+                    <li><a href="<?= e($_p['about']) ?>"><?= $lang === 'en' ? 'About &amp; privacy' : 'درباره و حریم خصوصی' ?></a></li>
                 </ul>
             </nav>
             <nav class="footer-col footer-col-wide" aria-label="<?= e(t('Footer Guides', $translations)) ?>">

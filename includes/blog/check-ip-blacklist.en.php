@@ -3,6 +3,8 @@ declare(strict_types=1);
 return <<<'HTML'
 <p>Sometimes a website will not load, your email keeps landing in spam, or you see a CAPTCHA every few minutes. A common cause is that your <strong>IP address is on a blocklist (blacklist)</strong>. This article explains how to tell whether the IP is the problem and what you can do.</p>
 
+<p>Check your address now with the <a href="/en/tools/blacklist-check">IP blacklist check</a>.</p>
+
 <h2>What does a blacklisted IP mean?</h2>
 <p>Security companies and anti-spam services keep lists of IP addresses that have shown suspicious behaviour: sending spam, attacks, port scanning or bot traffic. When your IP is on those lists, sites and mail servers may throttle or block you — even if you did nothing wrong.</p>
 

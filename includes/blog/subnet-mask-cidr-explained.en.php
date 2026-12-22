@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 return <<<'HTML'
-<p>Every IPv4 address is really two addresses packed into one: the <strong>network</strong> the device lives on, and the <strong>host</strong> number inside that network. The <strong>subnet mask</strong> (or its shorter form, <strong>CIDR notation</strong> like <code>/24</code>) is what tells a device where one ends and the other begins. This guide explains both from scratch, with a cheat sheet and a worked example you can check with the <a href="/en#calculator">free subnet calculator</a> on Show-IP.ir.</p>
+<p>Every IPv4 address is really two addresses packed into one: the <strong>network</strong> the device lives on, and the <strong>host</strong> number inside that network. The <strong>subnet mask</strong> (or its shorter form, <strong>CIDR notation</strong> like <code>/24</code>) is what tells a device where one ends and the other begins. This guide explains both from scratch, with a cheat sheet and a worked example you can check with the <a href="/en/tools/subnet-calculator">free subnet calculator</a> on Show-IP.ir.</p>
 
 <h2>What is a subnet mask?</h2>
 <p>A subnet mask is a 32-bit number written like an IP address, for example <code>255.255.255.0</code>. In binary it is a run of <code>1</code>s followed by a run of <code>0</code>s:</p>
@@ -41,7 +41,7 @@ return <<<'HTML'
 <li><strong>Broadcast address:</strong> the last address of the block, <code>192.168.10.127</code>.</li>
 <li><strong>Usable range:</strong> <code>192.168.10.65</code> to <code>192.168.10.126</code> &mdash; 62 hosts.</li>
 </ol>
-<p>Type the same address and prefix into the <a href="/en#calculator">calculator</a> and you will get exactly these values, which is a good way to practise.</p>
+<p>Type the same address and prefix into the <a href="/en/tools/subnet-calculator">calculator</a> and you will get exactly these values, which is a good way to practise.</p>
 
 <h2>Network, broadcast and usable addresses</h2>
 <ul>
@@ -67,7 +67,7 @@ return <<<'HTML'
 </ul>
 
 <h2>Try it yourself</h2>
-<p>Take the IP address Show-IP.ir shows for your own router or computer, pick a prefix such as <code>/24</code> or <code>/27</code>, and run it through the <a href="/en#calculator">subnet calculator</a>. If you are still getting comfortable with the basics, read <a href="/en/blog/what-is-an-ip-address">what an IP address is</a> and <a href="/en/blog/ipv4-vs-ipv6">IPv4 vs IPv6</a> first.</p>
+<p>Take the IP address Show-IP.ir shows for your own router or computer, pick a prefix such as <code>/24</code> or <code>/27</code>, and run it through the <a href="/en/tools/subnet-calculator">subnet calculator</a>. If you are still getting comfortable with the basics, read <a href="/en/blog/what-is-an-ip-address">what an IP address is</a> and <a href="/en/blog/ipv4-vs-ipv6">IPv4 vs IPv6</a> first.</p>
 
 <h2>Key takeaways</h2>
 <ul>

@@ -1,6 +1,13 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # ── Never serve secrets, VCS data, caches, docs or internals ──
+  # RewriteRule is used because the server ignores RedirectMatch / FilesMatch.
+  # Must stay first. (.well-known is deliberately not matched.)
+  RewriteRule (^|/)\.(env|git|claude|cache|dev|htaccess) - [F,L,NC]
+  RewriteRule \.(md|bin|py|log|sql|bak)$ - [F,L,NC]
+  RewriteRule ^(scripts|includes)/ - [F,L,NC]
+
   # ── Canonical host: redirect www.* to the bare domain (avoids duplicate content) ──
   RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
   RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
@@ -30,6 +37,13 @@
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
   # ── Clean URLs ──
+  # Tools hub, tool pages and About
+  RewriteRule ^tools/?$ tools.php [L,QSA]
+  RewriteRule ^tools/([a-z0-9-]+)/?$ tools.php?tool=$1 [L,QSA]
+  RewriteRule ^en/tools/?$ tools.php?lang=en [L,QSA]
+  RewriteRule ^en/tools/([a-z0-9-]+)/?$ tools.php?lang=en&tool=$1 [L,QSA]
+  RewriteRule ^about/?$ about.php [L,QSA]
+  RewriteRule ^en/about/?$ about.php?lang=en [L,QSA]
   RewriteRule ^faq/?$ faq.php [L]
   # Blog
   RewriteRule ^blog/?$ blog.php [L,QSA]
