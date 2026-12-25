@@ -262,6 +262,28 @@ include __DIR__ . '/includes/partials/header.php';
             </div>
         </article>
 
+        <?php
+        $toolMap = [
+            'router-login-192-168-1-1' => ['router-finder', 'port-checker'], 'what-is-cgnat' => ['cgnat-test', 'port-checker'],
+            'get-static-ip-iran' => ['cgnat-test', 'port-checker'], 'what-is-port-forwarding' => ['port-checker', 'cgnat-test'],
+            'subnet-mask-cidr-explained' => ['subnet-calculator'], 'private-vs-public-ip' => ['subnet-calculator', 'cgnat-test'],
+            'what-is-dns' => ['dns-lookup', 'whois'], 'check-vpn-ip-dns-webrtc-leak' => ['webrtc-leak', 'ip-lookup'],
+            'how-vpn-changes-your-ip' => ['webrtc-leak', 'ip-lookup'], 'how-to-hide-your-ip' => ['webrtc-leak', 'ip-lookup'],
+            'check-ip-blacklist' => ['blacklist-check'], 'what-is-asn' => ['whois', 'ip-lookup'],
+            'ping-and-traceroute-guide' => ['ping-test', 'dns-lookup'], 'reduce-ping-online-games' => ['ping-test'],
+        ];
+        $toolsMeta = require __DIR__ . '/includes/tools-meta.php';
+        $li = $lang === 'en' ? 1 : 0;
+        ?>
+        <nav class="card" aria-label="<?= $lang === 'en' ? 'Related tools' : 'ابزارهای مرتبط' ?>">
+            <div class="card-pad preset-row">
+                <strong><?= $lang === 'en' ? 'Related tools:' : 'ابزارهای مرتبط:' ?></strong>
+                <?php foreach ($toolMap[$slug] ?? ['ip-lookup'] as $ts): ?>
+                <a class="btn" href="<?= e(langPaths($lang)['tools'] . '/' . $ts) ?>"><?= e($toolsMeta[$ts]['name'][$li]) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+
         <div class="card cta-card">
             <div class="card-body cta-card-body">
                 <div class="cta-icon"><?= icon('network') ?></div>

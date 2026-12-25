@@ -16,10 +16,11 @@ return [
         'related' => ['how-vpn-changes-your-ip', 'static-vs-dynamic-ip', 'proxy-vs-vpn-vs-tor'],
     ],
     'router-login-192-168-1-1' => [
-        'title' => 'How to Log In to Your Router: 192.168.1.1 and Other Addresses',
+        'title' => '192.168.1.1 Router Login and Wi-Fi Password Change',
         'description' => "Find your router's address, log in to its admin page, fix \"page won't open\" problems and secure the router — covers 192.168.1.1, 192.168.0.1 and more.",
         'excerpt' => "Can't open 192.168.1.1? Find your real gateway address and get into the router settings.",
         'date' => '2026-10-19',
+        'modified' => '2026-12-25',
         'keywords' => '192.168.1.1, 192.168.0.1, router login, default gateway, router admin page, find router ip, reset router password',
         'section' => 'How-To Guides',
         'related' => ['private-vs-public-ip', 'what-is-port-forwarding', 'find-ip-address-windows'],

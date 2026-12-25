@@ -23,9 +23,9 @@ $articles = require __DIR__ . '/includes/blog-meta.en.php';
 //  - Articles: their own 'modified' (or 'date') from the registry.
 //  - Blog index: the newest article date.
 //  - Home / FAQ: bump these two constants when their content really changes.
-const SITEMAP_HOME_LASTMOD = '2026-12-22';
-const SITEMAP_TOOLS_LASTMOD = '2026-12-22';
-const SITEMAP_FAQ_LASTMOD  = '2026-12-06';
+const SITEMAP_HOME_LASTMOD = '2026-12-25';
+const SITEMAP_TOOLS_LASTMOD = '2026-12-25';
+const SITEMAP_FAQ_LASTMOD  = '2026-12-25';
 
 $lastmodOf = static fn(array $a): string => $a['modified'] ?? $a['date'];
 $dates = array_filter(array_map($lastmodOf, $articles));

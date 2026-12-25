@@ -19,6 +19,15 @@ return <<<'HTML'
 <h2>Why is this IP different from the one in my router or phone settings?</h2>
 <p>Your phone or laptop has a <em>private</em> address such as <code>192.168.1.20</code> that exists only inside your home network (<a href="/en/blog/private-vs-public-ip">private vs public IP</a>). The address shown above is the <em>public</em> one that the internet sees. If your router's WAN address is also different from it, your provider is probably sharing one address between many customers &mdash; that is called <a href="/en/blog/what-is-cgnat">CGNAT</a>, and it explains many wrong locations and port-forwarding problems. You can look at your router's settings with our <a href="/en/blog/router-login-192-168-1-1">router login guide</a>.</p>
 
+<h2>Which country is my IP address in?</h2>
+<p>The country of your IP is shown at the top of this page, next to its flag. With a VPN on you see the VPN server's country, not yours. Turn the VPN off and reload to see your own address.</p>
+
+<h2>What is my phone's IP address?</h2>
+<p>Open this page on the phone: the address above is its public IP, and it differs between mobile data and Wi-Fi. For the phone's local address see the <a href="/en/blog/find-ip-address-android">Android guide</a> or the <a href="/en/blog/find-ip-address-iphone">iPhone guide</a>.</p>
+
+<h2>Where the data comes from, and how accurate it is</h2>
+<p>The IP address is read directly from your connection. Country, city, ISP and security status come from the ipdata.co database, with a built-in country database as a fallback. They are estimates, not GPS or an official registration lookup. See <a href="/en/about">about this site</a>.</p>
+
 <h2>What can you do with this information?</h2>
 <ul>
 <li><strong>Check that your VPN works</strong> &mdash; the IP, country and ISP should all change. Follow the <a href="/en/blog/check-vpn-ip-dns-webrtc-leak">VPN leak check</a>.</li>

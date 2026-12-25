@@ -11,7 +11,7 @@ return [
     ],
     [
         'q' => 'Is showing my IP address and location a privacy risk?',
-        'a' => "No. Every website you visit already sees this same public IP address — it isn't secret information. The location shown is only approximate, at city level, and does not reveal your exact home address. Show-IP.ir does not store any of your information.",
+        'a' => "No. Every website you visit already sees this same public IP address — it isn't secret information. The location shown is only approximate, at city level, and does not reveal your exact home address. Show-IP.ir asks for no name or account; an IP lookup result is only cached for a short time (details on the About page).",
     ],
     [
         'q' => "Why does the city or location shown not match my real location?",

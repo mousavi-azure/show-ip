@@ -601,6 +601,9 @@ html[dir="rtl"] .blog-card-link .ic { transform: scaleX(-1); }
 .article-prose code, .article-prose kbd { background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; font-size: .88em; direction: ltr; unicode-bidi: isolate; }
 .article-prose kbd { box-shadow: 0 1px 0 var(--border-strong); }
 .article-prose a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.article-prose a.btn { text-decoration: none; margin-block: 4px; }
+.article-prose p code { white-space: nowrap; }
+.article-prose a.btn-primary { color: #fff; }
 .article-prose table { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-size: .92rem; }
 .article-prose th, .article-prose td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: start; }
 .article-prose th { color: var(--text-secondary); font-weight: 700; background: var(--surface-2); }

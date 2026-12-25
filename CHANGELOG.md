@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## SEO content pass (2026-12-25)
+
+- Router login guide (fa/en): quick login buttons, brand table, Wi-Fi password steps, FAQ, new title and description.
+- Home page: answers for "which country is my IP", "my phone's IP" and where the data comes from.
+- Articles link to the matching tools; fuller About page; corrected a data-storage claim in the Persian FAQ.
+
 ## 2026-12-22
 
 - Security: `.env` is read from outside the web root; dot-files, docs and internals are blocked with `RewriteRule`; security headers are sent from PHP.

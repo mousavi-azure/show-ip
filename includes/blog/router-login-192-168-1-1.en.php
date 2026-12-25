@@ -1,7 +1,18 @@
 <?php
 declare(strict_types=1);
-return <<<'HTML'
+$brandRows = '';
+foreach (require __DIR__ . '/../router-brands.php' as [$en, $faName, $addresses, $user, $pass]) {
+    $links = implode(' ', array_map(static fn(string $a): string => '<a href="http://' . $a . '" rel="nofollow noopener" target="_blank"><code>' . $a . '</code></a>', $addresses));
+    $login = $user === null ? 'On the device label' : '<code>' . $user . ' / ' . ($pass === '' ? '(blank)' : $pass) . '</code>';
+    $brandRows .= '<tr><td>' . $en . '</td><td>' . $links . '</td><td>' . $login . '</td></tr>';
+}
+
+return <<<HTML
 <p>Changing the Wi-Fi password, setting up port forwarding, reserving an IP for a printer or checking your router's WAN address all start the same way: opening the router's admin page. Most of the time that page lives at an address like <code>192.168.1.1</code>. This guide shows how to find <em>your</em> router's address, log in, fix the usual problems, and what to secure first.</p>
+
+<p><strong>Quick login:</strong> join that router's Wi-Fi, turn your VPN off and open the router address:</p>
+<p><a class="btn btn-primary" href="http://192.168.1.1" rel="nofollow noopener" target="_blank">Open 192.168.1.1</a> <a class="btn" href="http://192.168.0.1" rel="nofollow noopener" target="_blank">Open 192.168.0.1</a></p>
+<p>If nothing loads, see the <a href="#open-fail">troubleshooting checklist</a>. Type the address with dots, <code>192.168.1.1</code>; forms such as <code>192.168-1.1</code> or <code>192.168.l.l</code> (letter L) do not work.</p>
 
 <h2>What is 192.168.1.1?</h2>
 <p><code>192.168.1.1</code> is a <a href="/en/blog/private-vs-public-ip">private IP address</a>. It only exists inside your home network, where it is typically assigned to the router &mdash; the <strong>default gateway</strong> that connects your devices to the internet. It is <em>not</em> your public IP: the one the internet sees is shown on the <a href="/en">Show-IP.ir home page</a>. Other routers simply use a different private address.</p>
@@ -42,7 +53,14 @@ return <<<'HTML'
 <li>You are in. Settings are usually grouped under names like <em>WAN</em>, <em>LAN</em>, <em>Wireless</em>, <em>DHCP</em> and <em>Security</em>.</li>
 </ol>
 
-<h2>The page will not open &mdash; checklist</h2>
+<h2>Router address and factory login by brand</h2>
+<p>Factory values depend on the model and firmware, so check the label on the device first.</p>
+<table>
+<thead><tr><th>Brand</th><th>Admin address</th><th>Common login</th></tr></thead>
+<tbody>{$brandRows}</tbody>
+</table>
+
+<h2 id="open-fail">The page will not open &mdash; checklist</h2>
 <ul>
 <li>You may be on <strong>the wrong network</strong> (guest Wi-Fi, mobile data, or a VPN). Connect to the router itself and disable the VPN.</li>
 <li>The router's address may have been changed from the default. Check <code>ipconfig</code> / the Wi-Fi details again.</li>
@@ -69,6 +87,23 @@ return <<<'HTML'
 <li><strong>DNS servers:</strong> change them once for every device (<a href="/en/blog/what-is-dns">what DNS is</a>).</li>
 <li><strong>WAN status:</strong> compare the WAN IP with your public IP to check for <a href="/en/blog/what-is-cgnat">CGNAT</a>.</li>
 </ul>
+
+<h2>Change the Wi-Fi password after signing in</h2>
+<ol>
+<li>Sign in to the router's admin page.</li>
+<li>Open <em>Wireless</em>, <em>WLAN</em> or <em>Wi-Fi</em>, then <em>Security</em>.</li>
+<li>Choose WPA2 or WPA3 and type a new password of at least 12 characters in <em>Password</em> or <em>Pre-Shared Key</em>.</li>
+<li>If the router has both 2.4 GHz and 5 GHz networks, change both.</li>
+<li>Save, then reconnect your devices with the new password.</li>
+</ol>
+
+<h2>Frequently asked questions</h2>
+<h3>Can I sign in from a phone?</h3>
+<p>Yes. Join that router's Wi-Fi, turn off mobile data and VPN, and type the address in the browser's address bar.</p>
+<h3>Is 192.168.1.1 my IP address?</h3>
+<p>No. It is the router's internal address. See your public IP on the <a href="/en">Show-IP.ir home page</a>.</p>
+<h3>Will a reset cut my internet?</h3>
+<p>It can. A reset also erases the connection settings, and you stay offline until you enter them again.</p>
 
 <h2>Key takeaways</h2>
 <ul>
