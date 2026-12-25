@@ -17,7 +17,7 @@ return [
     ],
     'router-login-192-168-1-1' => [
         'title' => '192.168.1.1 Router Login and Wi-Fi Password Change',
-        'description' => "Find your router's address, log in to its admin page, fix \"page won't open\" problems and secure the router — covers 192.168.1.1, 192.168.0.1 and more.",
+        'description' => 'Open 192.168.1.1, 192.168.0.1 or 192.168.100.1 (fiber), find the factory login for your router brand, fix a page that will not load and change the Wi-Fi password.',
         'excerpt' => "Can't open 192.168.1.1? Find your real gateway address and get into the router settings.",
         'date' => '2026-10-19',
         'modified' => '2026-12-25',

@@ -11,7 +11,7 @@ return <<<HTML
 <p>Changing the Wi-Fi password, setting up port forwarding, reserving an IP for a printer or checking your router's WAN address all start the same way: opening the router's admin page. Most of the time that page lives at an address like <code>192.168.1.1</code>. This guide shows how to find <em>your</em> router's address, log in, fix the usual problems, and what to secure first.</p>
 
 <p><strong>Quick login:</strong> join that router's Wi-Fi, turn your VPN off and open the router address:</p>
-<p><a class="btn btn-primary" href="http://192.168.1.1" rel="nofollow noopener" target="_blank">Open 192.168.1.1</a> <a class="btn" href="http://192.168.0.1" rel="nofollow noopener" target="_blank">Open 192.168.0.1</a></p>
+<p><a class="btn btn-primary" href="http://192.168.1.1" rel="nofollow noopener" target="_blank">Open 192.168.1.1</a> <a class="btn" href="http://192.168.0.1" rel="nofollow noopener" target="_blank">Open 192.168.0.1</a> <a class="btn" href="http://192.168.100.1" rel="nofollow noopener" target="_blank">Open 192.168.100.1 (fiber)</a></p>
 <p>If nothing loads, see the <a href="#open-fail">troubleshooting checklist</a>. Type the address with dots, <code>192.168.1.1</code>; forms such as <code>192.168-1.1</code> or <code>192.168.l.l</code> (letter L) do not work.</p>
 
 <h2>What is 192.168.1.1?</h2>
@@ -52,6 +52,15 @@ return <<<HTML
 <li>Enter the username and password. They are normally printed on a sticker under or behind the router, or given in the manual or by your ISP. Never trust a list of "default passwords" from a random website &mdash; use the one for your device.</li>
 <li>You are in. Settings are usually grouped under names like <em>WAN</em>, <em>LAN</em>, <em>Wireless</em>, <em>DHCP</em> and <em>Security</em>.</li>
 </ol>
+
+<h2 id="fiber">Fiber modem (ONT) login</h2>
+<p>Many fiber modems, Huawei ones in particular, open at <code>192.168.100.1</code>; other brands use <code>192.168.1.1</code>, and your provider may have changed it.</p>
+<ol>
+<li>Connect to the fiber modem itself by Wi-Fi or LAN cable.</li>
+<li>Open <a href="http://192.168.100.1" rel="nofollow noopener" target="_blank">192.168.100.1</a>; if nothing loads, try <a href="http://192.168.1.1" rel="nofollow noopener" target="_blank">192.168.1.1</a>.</li>
+<li>Take the username and password from the label under the modem, or ask your provider.</li>
+</ol>
+<p>If your own router sits behind the fiber modem, your device's gateway is the router; type the ONT's address straight into the browser. Models are in the brand table below. It does not cover every model, so trust the device label.</p>
 
 <h2>Router address and factory login by brand</h2>
 <p>Factory values depend on the model and firmware, so check the label on the device first.</p>
